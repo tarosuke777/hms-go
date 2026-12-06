@@ -51,6 +51,8 @@ go test ./...
 go vet ./...
 ```
 
+These checks also run in GitHub Actions for pull requests targeting `main`.
+
 ## Docker Compose
 
 The Compose setup expects an existing external Docker network named
