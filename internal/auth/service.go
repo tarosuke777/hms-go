@@ -1,9 +1,9 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 	"time"
 
@@ -14,7 +14,7 @@ import (
 var ErrInvalidCredentials = errors.New("invalid credentials")
 
 type Authenticator interface {
-	Authenticate(r *http.Request, username, password string) (string, error)
+	Authenticate(ctx context.Context, username, password string) (string, error)
 }
 
 type TokenIssuer interface {
@@ -30,8 +30,8 @@ func NewDatabaseAuthenticator(users UserRepository) *DatabaseAuthenticator {
 	return &DatabaseAuthenticator{users: users}
 }
 
-func (a *DatabaseAuthenticator) Authenticate(r *http.Request, username, password string) (string, error) {
-	user, err := a.users.FindByName(r.Context(), username)
+func (a *DatabaseAuthenticator) Authenticate(ctx context.Context, username, password string) (string, error) {
+	user, err := a.users.FindByName(ctx, username)
 	if errors.Is(err, ErrUserNotFound) {
 		return "", ErrInvalidCredentials
 	}

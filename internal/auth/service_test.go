@@ -3,8 +3,6 @@ package auth
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -103,9 +101,7 @@ func TestDatabaseAuthenticatorChecksBCryptCredentials(t *testing.T) {
 		}
 		return User{Name: "alice", PasswordHash: "{bcrypt}" + string(hash), Role: 2}, nil
 	}))
-	request := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
-
-	got, err := authenticator.Authenticate(request, "alice", "correct-password")
+	got, err := authenticator.Authenticate(context.Background(), "alice", "correct-password")
 
 	if err != nil {
 		t.Fatalf("Authenticate() error = %v", err)
@@ -123,9 +119,7 @@ func TestDatabaseAuthenticatorRejectsWrongPassword(t *testing.T) {
 	authenticator := NewDatabaseAuthenticator(userRepositoryFunc(func(context.Context, string) (User, error) {
 		return User{Name: "alice", PasswordHash: "{bcrypt}" + string(hash), Role: 1}, nil
 	}))
-	request := httptest.NewRequest(http.MethodPost, "/api/auth/login", nil)
-
-	_, err = authenticator.Authenticate(request, "alice", "wrong-password")
+	_, err = authenticator.Authenticate(context.Background(), "alice", "wrong-password")
 
 	if !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("Authenticate() error = %v, want ErrInvalidCredentials", err)

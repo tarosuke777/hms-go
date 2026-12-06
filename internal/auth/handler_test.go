@@ -1,17 +1,22 @@
 package auth
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
-type authenticatorFunc func(*http.Request, string, string) (string, error)
+type authenticatorFunc func(context.Context, string, string) (string, error)
 
-func (f authenticatorFunc) Authenticate(r *http.Request, username, password string) (string, error) {
-	return f(r, username, password)
+func (f authenticatorFunc) Authenticate(ctx context.Context, username, password string) (string, error) {
+	return f(ctx, username, password)
 }
 
 type tokenIssuerStub struct {
@@ -32,7 +37,7 @@ func (s *tokenIssuerStub) GenerateRefreshToken(username string) (string, error) 
 
 func TestLoginReturnsTokensForAuthenticatedUsername(t *testing.T) {
 	issuer := &tokenIssuerStub{}
-	handler := NewHandler(authenticatorFunc(func(_ *http.Request, username, password string) (string, error) {
+	handler := NewHandler(authenticatorFunc(func(_ context.Context, username, password string) (string, error) {
 		if username != "input-user" || password != "secret" {
 			t.Fatalf("Authenticate got (%q, %q)", username, password)
 		}
@@ -42,17 +47,19 @@ func TestLoginReturnsTokensForAuthenticatedUsername(t *testing.T) {
 		`{"username":"input-user","password":"secret"}`,
 	))
 	response := httptest.NewRecorder()
-	mux := http.NewServeMux()
-	RegisterRoutes(mux, handler)
+	mux := newTestMux(handler)
 
 	mux.ServeHTTP(response, request)
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body: %s", response.Code, http.StatusOK, response.Body)
 	}
-	if got, want := strings.TrimSpace(response.Body.String()),
-		`{"accessToken":"access-token","refreshToken":"refresh-token"}`; got != want {
-		t.Fatalf("body = %s, want %s", got, want)
+	var body map[string]string
+	if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode response body: %v", err)
+	}
+	if body["accessToken"] != "access-token" || body["refreshToken"] != "refresh-token" {
+		t.Fatalf("body = %v, want both tokens", body)
 	}
 	if issuer.username != "canonical-user" {
 		t.Fatalf("issuer username = %q, want canonical-user", issuer.username)
@@ -60,8 +67,7 @@ func TestLoginReturnsTokensForAuthenticatedUsername(t *testing.T) {
 }
 
 func TestLoginRouteOnlyAcceptsPost(t *testing.T) {
-	mux := http.NewServeMux()
-	RegisterRoutes(mux, NewHandler(authenticatorFunc(func(_ *http.Request, _, _ string) (string, error) {
+	mux := newTestMux(NewHandler(authenticatorFunc(func(context.Context, string, string) (string, error) {
 		t.Fatal("Authenticate should not be called for GET")
 		return "", nil
 	}), &tokenIssuerStub{}))
@@ -76,7 +82,7 @@ func TestLoginRouteOnlyAcceptsPost(t *testing.T) {
 }
 
 func TestLoginRejectsInvalidCredentials(t *testing.T) {
-	handler := NewHandler(authenticatorFunc(func(_ *http.Request, _, _ string) (string, error) {
+	handler := NewHandler(authenticatorFunc(func(context.Context, string, string) (string, error) {
 		return "", ErrInvalidCredentials
 	}), &tokenIssuerStub{})
 	request := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(
@@ -84,7 +90,7 @@ func TestLoginRejectsInvalidCredentials(t *testing.T) {
 	))
 	response := httptest.NewRecorder()
 
-	handler.ServeHTTP(response, request)
+	newTestMux(handler).ServeHTTP(response, request)
 
 	if response.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusUnauthorized)
@@ -92,14 +98,14 @@ func TestLoginRejectsInvalidCredentials(t *testing.T) {
 }
 
 func TestLoginRejectsMalformedRequest(t *testing.T) {
-	handler := NewHandler(authenticatorFunc(func(_ *http.Request, _, _ string) (string, error) {
+	handler := NewHandler(authenticatorFunc(func(context.Context, string, string) (string, error) {
 		t.Fatal("Authenticate should not be called for malformed JSON")
 		return "", nil
 	}), &tokenIssuerStub{})
 	request := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(`{"username":`))
 	response := httptest.NewRecorder()
 
-	handler.ServeHTTP(response, request)
+	newTestMux(handler).ServeHTTP(response, request)
 
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusBadRequest)
@@ -113,9 +119,15 @@ func TestLoginReturnsServiceUnavailableWithoutDependencies(t *testing.T) {
 	))
 	response := httptest.NewRecorder()
 
-	handler.ServeHTTP(response, request)
+	newTestMux(handler).ServeHTTP(response, request)
 
 	if response.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusServiceUnavailable)
 	}
+}
+
+func newTestMux(handler *Handler) *http.ServeMux {
+	mux := http.NewServeMux()
+	RegisterRoutes(humago.New(mux, huma.DefaultConfig("Test API", "1.0.0")), handler)
+	return mux
 }

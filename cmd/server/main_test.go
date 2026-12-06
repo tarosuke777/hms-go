@@ -1,11 +1,16 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
+	"hms/internal/auth"
 )
 
 func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
@@ -35,5 +40,37 @@ func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
 	}
 	if config.Addr != "home-db-mariadb:3306" || config.DBName != "hms" || config.User != "hms" {
 		t.Fatalf("unexpected database config: %+v", config)
+	}
+}
+
+func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
+	mux := newRouter(auth.NewHandler(nil, nil))
+	response := httptest.NewRecorder()
+
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/openapi.json", nil))
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("OpenAPI status = %d, want %d", response.Code, http.StatusOK)
+	}
+	var spec struct {
+		OpenAPI string                                `json:"openapi"`
+		Paths   map[string]map[string]json.RawMessage `json:"paths"`
+	}
+	if err := json.Unmarshal(response.Body.Bytes(), &spec); err != nil {
+		t.Fatalf("decode generated OpenAPI spec: %v", err)
+	}
+	if spec.OpenAPI == "" {
+		t.Fatal("OpenAPI version is missing")
+	}
+	if _, ok := spec.Paths["/api/auth/login"]["post"]; !ok {
+		t.Fatal("generated spec is missing POST /api/auth/login")
+	}
+	if _, ok := spec.Paths["/healthz"]["get"]; !ok {
+		t.Fatal("generated spec is missing GET /healthz")
+	}
+	for _, field := range []string{"username", "password", "accessToken", "refreshToken"} {
+		if !strings.Contains(response.Body.String(), `"`+field+`"`) {
+			t.Errorf("generated spec is missing %q schema field", field)
+		}
 	}
 }

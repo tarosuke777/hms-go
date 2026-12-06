@@ -3,6 +3,7 @@ module hms
 go 1.26.5
 
 require (
+	github.com/danielgtaylor/huma/v2 v2.39.1
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/swaggo/http-swagger/v2 v2.0.2

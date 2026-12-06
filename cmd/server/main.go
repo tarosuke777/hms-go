@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/auth"
 	"hms/internal/docs"
@@ -55,19 +57,12 @@ func run() error {
 		return err
 	}
 
-	mux := http.NewServeMux()
-
 	users := auth.NewSQLUserRepository(db)
 	authenticator := auth.NewDatabaseAuthenticator(users)
-	auth.RegisterRoutes(mux, auth.NewHandler(authenticator, issuer))
-	docs.RegisterRoutes(mux)
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
 
 	server := &http.Server{
 		Addr:              ":8080",
-		Handler:           mux,
+		Handler:           newRouter(auth.NewHandler(authenticator, issuer)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("HTTP server listening on %s", server.Addr)
@@ -75,6 +70,27 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+func newRouter(authHandler *auth.Handler) *http.ServeMux {
+	mux := http.NewServeMux()
+	config := huma.DefaultConfig("HMS Go API", "1.0.0")
+	config.DocsPath = ""
+	api := humago.New(mux, config)
+
+	auth.RegisterRoutes(api, authHandler)
+	huma.Register(api, huma.Operation{
+		OperationID:   "health",
+		Method:        http.MethodGet,
+		Path:          "/healthz",
+		Summary:       "Check whether the API process is running",
+		Tags:          []string{"Health"},
+		DefaultStatus: http.StatusOK,
+	}, func(context.Context, *struct{}) (*struct{}, error) {
+		return &struct{}{}, nil
+	})
+	docs.RegisterRoutes(mux, "/openapi.json")
+	return mux
 }
 
 func databaseDSN() (string, error) {
