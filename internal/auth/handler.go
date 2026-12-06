@@ -10,17 +10,6 @@ import (
 	"hms/internal/shared"
 )
 
-var ErrInvalidCredentials = errors.New("invalid credentials")
-
-type Authenticator interface {
-	Authenticate(r *http.Request, username, password string) (string, error)
-}
-
-type TokenIssuer interface {
-	GenerateAccessToken(username string) (string, error)
-	GenerateRefreshToken(username string) (string, error)
-}
-
 type Handler struct {
 	authenticator Authenticator
 	tokenIssuer   TokenIssuer

@@ -4,12 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
-	_ "github.com/go-sql-driver/mysql"
+	"github.com/go-sql-driver/mysql"
 	"hms/internal/auth"
 )
 
@@ -20,13 +23,13 @@ func main() {
 }
 
 func run() error {
-	dsn := os.Getenv("MYSQL_DSN")
-	if dsn == "" {
-		return errors.New("MYSQL_DSN is required")
+	dsn, err := databaseDSN()
+	if err != nil {
+		return err
 	}
-	jwtSecret := os.Getenv("JWT_SECRET")
-	if jwtSecret == "" {
-		return errors.New("JWT_SECRET is required")
+	jwtSecret, err := secretFromEnvOrFile("JWT_SECRET", "JWT_SECRET_FILE")
+	if err != nil {
+		return err
 	}
 	issuer, err := auth.NewJWTTokenIssuer(
 		jwtSecret,
@@ -70,4 +73,49 @@ func run() error {
 		return err
 	}
 	return nil
+}
+
+func databaseDSN() (string, error) {
+	if dsn := os.Getenv("MYSQL_DSN"); dsn != "" {
+		return dsn, nil
+	}
+
+	password, err := secretFromEnvOrFile("MYSQL_PASSWORD", "MYSQL_PASSWORD_FILE")
+	if err != nil {
+		return "", err
+	}
+	host := os.Getenv("MYSQL_HOST")
+	user := os.Getenv("MYSQL_USER")
+	database := os.Getenv("MYSQL_DATABASE")
+	if host == "" || user == "" || database == "" {
+		return "", errors.New("MYSQL_HOST, MYSQL_USER, and MYSQL_DATABASE are required when MYSQL_DSN is unset")
+	}
+	port := os.Getenv("MYSQL_PORT")
+	if port == "" {
+		port = "3306"
+	}
+
+	return (&mysql.Config{
+		User:   user,
+		Passwd: password,
+		Net:    "tcp",
+		Addr:   net.JoinHostPort(host, port),
+		DBName: database,
+		Params: map[string]string{"parseTime": "true"},
+	}).FormatDSN(), nil
+}
+
+func secretFromEnvOrFile(environmentVariable, fileVariable string) (string, error) {
+	if value := os.Getenv(environmentVariable); value != "" {
+		return value, nil
+	}
+	path := os.Getenv(fileVariable)
+	if path == "" {
+		return "", fmt.Errorf("%s or %s is required", environmentVariable, fileVariable)
+	}
+	value, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", fileVariable, err)
+	}
+	return strings.TrimRight(string(value), "\r\n"), nil
 }
