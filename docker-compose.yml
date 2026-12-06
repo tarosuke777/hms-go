@@ -24,6 +24,8 @@ services:
     restart: unless-stopped
 
 secrets:
+  mysql_root_password:
+    file: C:\\dev\\secrets\\mysql_root_password.txt
   mysql_user_password:
     file: C:\\dev\\secrets\\mysql_hms_user_password.txt
   jwt_secret:
