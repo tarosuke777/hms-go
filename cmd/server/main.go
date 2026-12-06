@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/auth"
+	"hms/internal/docs"
 )
 
 func main() {
@@ -59,6 +60,7 @@ func run() error {
 	users := auth.NewSQLUserRepository(db)
 	authenticator := auth.NewDatabaseAuthenticator(users)
 	auth.RegisterRoutes(mux, auth.NewHandler(authenticator, issuer))
+	docs.RegisterRoutes(mux)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
