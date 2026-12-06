@@ -1,0 +1,84 @@
+# HMS Go API
+
+Go API for HMS authentication. Login credentials are checked against the
+MariaDB/MySQL `user` table using Spring-compatible `{bcrypt}` password hashes.
+Access and refresh JWTs use the configured shared secret.
+
+## Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/api/auth/login` | Authenticate and return access and refresh tokens |
+| `GET` | `/healthz` | Process health check |
+| `GET` | `/swagger/index.html` | Swagger UI |
+| `GET` | `/openapi.json` | OpenAPI 3 document generated from the Huma routes and Go types |
+
+Example login request:
+
+```sh
+curl -X POST http://localhost:8080/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"user","password":"YOUR_PASSWORD"}'
+```
+
+Tokens expire after 24 hours (access) and 30 days (refresh). Set `JWT_SECRET`
+to the same value as the Spring application when the services need to validate
+each other's tokens.
+
+## Run locally
+
+The server requires a MariaDB/MySQL database using the HMS schema. The Spring
+`local` profile uses an in-memory H2 database, which cannot be shared with this
+separate Go process.
+
+Configure either `MYSQL_DSN` or the individual connection settings:
+
+```sh
+export MYSQL_DSN='hms:DB_PASSWORD@tcp(127.0.0.1:13306)/hms?parseTime=true'
+export JWT_SECRET='YOUR_SHARED_JWT_SECRET'
+go run ./cmd/server
+```
+
+Alternatively, unset `MYSQL_DSN` and set `MYSQL_HOST`, `MYSQL_DATABASE`,
+`MYSQL_USER`, and `MYSQL_PASSWORD` (or `MYSQL_PASSWORD_FILE`). `MYSQL_PORT`
+defaults to `3306`. The JWT secret can be supplied as `JWT_SECRET` or
+`JWT_SECRET_FILE`.
+
+Run checks with:
+
+```sh
+go test ./...
+go vet ./...
+```
+
+These checks also run in GitHub Actions for pull requests targeting `main`.
+
+## Docker Compose
+
+The Compose setup expects an existing external Docker network named
+`home_network` and a database container reachable as `home-db-mariadb` on that
+network. Create the network if needed, and attach the database container to it:
+
+```sh
+docker network create home_network
+```
+
+Update the `file:` paths under `secrets` in `docker-compose.yml` for your host.
+The files must contain the database root password, HMS database-user password,
+and JWT secret. The API container only receives the HMS database-user password
+and JWT secret; it does not need the database root password. The mounted secret
+files must be readable by the container's non-root UID `65532`.
+
+Build and start the API:
+
+```sh
+docker compose up --build -d
+```
+
+The API is published on port `8080` by default. Set `HMS_GO_PORT` to change the
+host port. View logs or stop the service with:
+
+```sh
+docker compose logs -f hms-go-api
+docker compose down
+```

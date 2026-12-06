@@ -1,39 +1,31 @@
 package auth
 
 import (
-	"encoding/json"
+	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"net/http"
 
-	"hms/internal/shared"
+	"github.com/danielgtaylor/huma/v2"
 )
-
-var ErrInvalidCredentials = errors.New("invalid credentials")
-
-type Authenticator interface {
-	Authenticate(r *http.Request, username, password string) (string, error)
-}
-
-type TokenIssuer interface {
-	GenerateAccessToken(username string) (string, error)
-	GenerateRefreshToken(username string) (string, error)
-}
 
 type Handler struct {
 	authenticator Authenticator
 	tokenIssuer   TokenIssuer
 }
 
-type loginRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
+type LoginInput struct {
+	Body struct {
+		Username string `json:"username" doc:"HMS username" example:"user"`
+		Password string `json:"password" doc:"Account password" format:"password"`
+	}
 }
 
-type loginResponse struct {
-	AccessToken  string `json:"accessToken"`
-	RefreshToken string `json:"refreshToken"`
+type LoginOutput struct {
+	Body struct {
+		AccessToken  string `json:"accessToken" doc:"JWT access token"`
+		RefreshToken string `json:"refreshToken" doc:"JWT refresh token"`
+	}
 }
 
 func NewHandler(authenticator Authenticator, tokenIssuer TokenIssuer) *Handler {
@@ -43,55 +35,44 @@ func NewHandler(authenticator Authenticator, tokenIssuer TokenIssuer) *Handler {
 	}
 }
 
-func RegisterRoutes(mux *http.ServeMux, handler *Handler) {
-	mux.Handle("POST /api/auth/login", handler)
+func RegisterRoutes(api huma.API, handler *Handler) {
+	huma.Register(api, huma.Operation{
+		OperationID: "login",
+		Method:      http.MethodPost,
+		Path:        "/api/auth/login",
+		Summary:     "Authenticate a user and issue access and refresh tokens",
+		Tags:        []string{"Auth"},
+		Errors:      []int{400, 401, 500, 503},
+	}, handler.login)
 }
 
-func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	var request loginRequest
-	decoder := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
-	if err := decoder.Decode(&request); err != nil {
-		shared.WriteError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
-	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		shared.WriteError(w, http.StatusBadRequest, "invalid request body")
-		return
-	}
+func (h *Handler) login(ctx context.Context, request *LoginInput) (*LoginOutput, error) {
 	if h.authenticator == nil || h.tokenIssuer == nil {
-		shared.WriteError(w, http.StatusServiceUnavailable, "authentication is not configured")
-		return
+		return nil, huma.Error503ServiceUnavailable("authentication is not configured")
 	}
 
-	username, err := h.authenticator.Authenticate(r, request.Username, request.Password)
+	username, err := h.authenticator.Authenticate(ctx, request.Body.Username, request.Body.Password)
 	if errors.Is(err, ErrInvalidCredentials) {
-		shared.WriteError(w, http.StatusUnauthorized, "invalid credentials")
-		return
+		return nil, huma.Error401Unauthorized("invalid credentials")
 	}
 	if err != nil {
 		slog.Error("authenticate user", "err", err)
-		shared.WriteError(w, http.StatusInternalServerError, "authentication failed")
-		return
+		return nil, huma.Error500InternalServerError("authentication failed")
 	}
 
 	accessToken, err := h.tokenIssuer.GenerateAccessToken(username)
 	if err != nil {
 		slog.Error("generate access token", "err", err)
-		shared.WriteError(w, http.StatusInternalServerError, "token generation failed")
-		return
+		return nil, huma.Error500InternalServerError("token generation failed")
 	}
 	refreshToken, err := h.tokenIssuer.GenerateRefreshToken(username)
 	if err != nil {
 		slog.Error("generate refresh token", "err", err)
-		shared.WriteError(w, http.StatusInternalServerError, "token generation failed")
-		return
+		return nil, huma.Error500InternalServerError("token generation failed")
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(loginResponse{
-		AccessToken:  accessToken,
-		RefreshToken: refreshToken,
-	}); err != nil {
-		slog.Error("write login response", "err", err)
-	}
+	response := &LoginOutput{}
+	response.Body.AccessToken = accessToken
+	response.Body.RefreshToken = refreshToken
+	return response, nil
 }

@@ -1,11 +1,14 @@
 package auth
 
 import (
+	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func TestJWTTokenIssuerGeneratesTokensWithExpectedLifetimes(t *testing.T) {
@@ -78,5 +81,47 @@ func TestJWTSigningAlgorithmMatchesJJWTKeyStrength(t *testing.T) {
 		if token.Method != test.method {
 			t.Errorf("key length %d: method = %v, want %v", test.keyBytes, token.Method, test.method)
 		}
+	}
+}
+
+type userRepositoryFunc func(context.Context, string) (User, error)
+
+func (f userRepositoryFunc) FindByName(ctx context.Context, name string) (User, error) {
+	return f(ctx, name)
+}
+
+func TestDatabaseAuthenticatorChecksBCryptCredentials(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("correct-password"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authenticator := NewDatabaseAuthenticator(userRepositoryFunc(func(_ context.Context, name string) (User, error) {
+		if name != "alice" {
+			t.Fatalf("name = %q, want alice", name)
+		}
+		return User{Name: "alice", PasswordHash: "{bcrypt}" + string(hash), Role: 2}, nil
+	}))
+	got, err := authenticator.Authenticate(context.Background(), "alice", "correct-password")
+
+	if err != nil {
+		t.Fatalf("Authenticate() error = %v", err)
+	}
+	if got != "alice" {
+		t.Fatalf("username = %q, want alice", got)
+	}
+}
+
+func TestDatabaseAuthenticatorRejectsWrongPassword(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("correct-password"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authenticator := NewDatabaseAuthenticator(userRepositoryFunc(func(context.Context, string) (User, error) {
+		return User{Name: "alice", PasswordHash: "{bcrypt}" + string(hash), Role: 1}, nil
+	}))
+	_, err = authenticator.Authenticate(context.Background(), "alice", "wrong-password")
+
+	if !errors.Is(err, ErrInvalidCredentials) {
+		t.Fatalf("Authenticate() error = %v, want ErrInvalidCredentials", err)
 	}
 }
