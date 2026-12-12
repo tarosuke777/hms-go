@@ -89,7 +89,7 @@ func newRouter(authHandler *auth.Handler) *http.ServeMux {
 	}, func(context.Context, *struct{}) (*struct{}, error) {
 		return &struct{}{}, nil
 	})
-	docs.RegisterRoutes(mux, "/openapi.json")
+	docs.RegisterRoutes(mux, "/openapi-3.0.json")
 	return mux
 }
 
