@@ -31,9 +31,17 @@ func PrincipalFromContext(ctx context.Context) (Principal, bool) {
 }
 
 func (i *JWTTokenIssuer) RequireAdmin(users PrincipalRepository) func(http.Handler) http.Handler {
+	return i.requirePrincipal(users, "/api/users", RoleAdmin)
+}
+
+func (i *JWTTokenIssuer) RequireAuthenticated(users PrincipalRepository, pathPrefix string) func(http.Handler) http.Handler {
+	return i.requirePrincipal(users, pathPrefix, 0)
+}
+
+func (i *JWTTokenIssuer) requirePrincipal(users PrincipalRepository, pathPrefix string, requiredRole int) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !isUserManagementPath(r.URL.Path) {
+			if !isPathWithinPrefix(r.URL.Path, pathPrefix) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -63,8 +71,12 @@ func (i *JWTTokenIssuer) RequireAdmin(users PrincipalRepository) func(http.Handl
 				writeAuthorizationError(w, http.StatusInternalServerError, "authentication failed")
 				return
 			}
-			if principal.Role != RoleAdmin {
-				writeAuthorizationError(w, http.StatusForbidden, "administrator role required")
+			if principal.Role != RoleAdmin && principal.Role != RoleGeneral {
+				writeAuthorizationError(w, http.StatusForbidden, "unsupported user role")
+				return
+			}
+			if requiredRole != 0 && principal.Role != requiredRole {
+				writeAuthorizationError(w, http.StatusForbidden, "insufficient permissions")
 				return
 			}
 
@@ -74,8 +86,8 @@ func (i *JWTTokenIssuer) RequireAdmin(users PrincipalRepository) func(http.Handl
 	}
 }
 
-func isUserManagementPath(path string) bool {
-	return path == "/api/users" || strings.HasPrefix(path, "/api/users/")
+func isPathWithinPrefix(path, prefix string) bool {
+	return path == prefix || strings.HasPrefix(path, prefix+"/")
 }
 
 func writeAuthorizationError(w http.ResponseWriter, status int, detail string) {

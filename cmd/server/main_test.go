@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
+	"hms/internal/artists"
 	"hms/internal/auth"
 	"hms/internal/users"
 )
@@ -48,7 +49,7 @@ func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
 }
 
 func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
-	mux := newRouter(auth.NewHandler(nil, nil), users.NewHandler(nil))
+	mux := newRouter(auth.NewHandler(nil, nil), users.NewHandler(nil), artists.NewHandler(nil))
 	response := httptest.NewRecorder()
 
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/openapi-3.0.json", nil))
@@ -76,8 +77,10 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		t.Fatal("generated spec is missing GET /healthz")
 	}
 	for path, methods := range map[string][]string{
-		"/api/users":      {"get", "post"},
-		"/api/users/{id}": {"put"},
+		"/api/users":        {"get", "post"},
+		"/api/users/{id}":   {"put"},
+		"/api/artists":      {"get", "post"},
+		"/api/artists/{id}": {"get", "put"},
 	} {
 		for _, method := range methods {
 			if _, ok := spec.Paths[path][method]; !ok {
