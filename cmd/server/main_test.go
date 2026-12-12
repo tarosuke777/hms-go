@@ -38,6 +38,9 @@ func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
 	if config.Passwd != "pass@word" {
 		t.Fatalf("password = %q, want password from secret file", config.Passwd)
 	}
+	if !config.AllowNativePasswords {
+		t.Fatal("native password authentication is disabled")
+	}
 	if config.Addr != "home-db-mariadb:3306" || config.DBName != "hms" || config.User != "hms" {
 		t.Fatalf("unexpected database config: %+v", config)
 	}
