@@ -9,6 +9,9 @@ Access and refresh JWTs use the configured shared secret.
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/api/auth/login` | Authenticate and return access and refresh tokens |
+| `GET` | `/api/users` | List users (administrators only) |
+| `POST` | `/api/users` | Register a user (administrators only) |
+| `PUT` | `/api/users/{id}` | Update a user (administrators only) |
 | `GET` | `/healthz` | Process health check |
 | `GET` | `/swagger/index.html` | Swagger UI |
 | `GET` | `/openapi.json` | OpenAPI 3 document generated from the Huma routes and Go types |
@@ -24,6 +27,13 @@ curl -X POST http://localhost:8080/api/auth/login \
 Tokens expire after 24 hours (access) and 30 days (refresh). Set `JWT_SECRET`
 to the same value as the Spring application when the services need to validate
 each other's tokens.
+
+User management requests require an administrator access token in the
+`Authorization: Bearer <access-token>` header. User creation accepts `name`,
+`password`, and an optional `role` (`ADMIN` or `GENERAL`, defaulting to
+`GENERAL`). Passwords must be 4-20 ASCII alphanumeric characters. User updates
+accept `name`, `role`, and the current `version`; `password` is optional and is
+left unchanged when omitted. Responses never include password hashes.
 
 ## Run locally
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/auth"
+	"hms/internal/users"
 )
 
 func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
@@ -47,7 +48,7 @@ func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
 }
 
 func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
-	mux := newRouter(auth.NewHandler(nil, nil))
+	mux := newRouter(auth.NewHandler(nil, nil), users.NewHandler(nil))
 	response := httptest.NewRecorder()
 
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/openapi.json", nil))
@@ -56,8 +57,11 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		t.Fatalf("OpenAPI status = %d, want %d", response.Code, http.StatusOK)
 	}
 	var spec struct {
-		OpenAPI string                                `json:"openapi"`
-		Paths   map[string]map[string]json.RawMessage `json:"paths"`
+		OpenAPI    string                                `json:"openapi"`
+		Paths      map[string]map[string]json.RawMessage `json:"paths"`
+		Components struct {
+			SecuritySchemes map[string]json.RawMessage `json:"securitySchemes"`
+		} `json:"components"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &spec); err != nil {
 		t.Fatalf("decode generated OpenAPI spec: %v", err)
@@ -70,6 +74,19 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 	}
 	if _, ok := spec.Paths["/healthz"]["get"]; !ok {
 		t.Fatal("generated spec is missing GET /healthz")
+	}
+	for path, methods := range map[string][]string{
+		"/api/users":      {"get", "post"},
+		"/api/users/{id}": {"put"},
+	} {
+		for _, method := range methods {
+			if _, ok := spec.Paths[path][method]; !ok {
+				t.Errorf("generated spec is missing %s %s", method, path)
+			}
+		}
+	}
+	if _, ok := spec.Components.SecuritySchemes["bearerAuth"]; !ok {
+		t.Fatal("generated spec is missing bearerAuth security scheme")
 	}
 	for _, field := range []string{"username", "password", "accessToken", "refreshToken"} {
 		if !strings.Contains(response.Body.String(), `"`+field+`"`) {
