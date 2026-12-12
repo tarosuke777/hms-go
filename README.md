@@ -12,6 +12,10 @@ Access and refresh JWTs use the configured shared secret.
 | `GET` | `/api/users` | List users (administrators only) |
 | `POST` | `/api/users` | Register a user (administrators only) |
 | `PUT` | `/api/users/{id}` | Update a user (administrators only) |
+| `GET` | `/api/artists` | List the authenticated user's artists |
+| `GET` | `/api/artists/{id}` | Get an artist owned by the authenticated user |
+| `POST` | `/api/artists` | Register an artist for the authenticated user |
+| `PUT` | `/api/artists/{id}` | Update an artist owned by the authenticated user |
 | `GET` | `/healthz` | Process health check |
 | `GET` | `/swagger/index.html` | Swagger UI |
 | `GET` | `/openapi.json` | OpenAPI 3 document generated from the Huma routes and Go types |
@@ -34,6 +38,10 @@ User management requests require an administrator access token in the
 `GENERAL`). Passwords must be 4-20 ASCII alphanumeric characters. User updates
 accept `name`, `role`, and the current `version`; `password` is optional and is
 left unchanged when omitted. Responses never include password hashes.
+
+Artist requests require a valid access token. Artist lists and item operations
+are scoped to the authenticated user's ID; ownership and audit IDs are never
+accepted from the request body. Artist updates require the current `version`.
 
 ## Run locally
 

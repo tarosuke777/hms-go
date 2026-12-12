@@ -15,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/go-sql-driver/mysql"
+	"hms/internal/artists"
 	"hms/internal/auth"
 	"hms/internal/docs"
 	"hms/internal/users"
@@ -62,13 +63,16 @@ func run() error {
 	authenticator := auth.NewDatabaseAuthenticator(authUsers)
 	userRepository := users.NewSQLRepository(db)
 	userHandler := users.NewHandler(users.NewService(userRepository))
+	artistRepository := artists.NewSQLRepository(db)
+	artistHandler := artists.NewHandler(artists.NewService(artistRepository))
 
 	server := &http.Server{
 		Addr: ":8080",
-		Handler: issuer.RequireAdmin(authUsers)(newRouter(
+		Handler: issuer.RequireAuthenticated(authUsers, "/api/artists")(issuer.RequireAdmin(authUsers)(newRouter(
 			auth.NewHandler(authenticator, issuer),
 			userHandler,
-		)),
+			artistHandler,
+		))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("HTTP server listening on %s", server.Addr)
@@ -78,7 +82,7 @@ func run() error {
 	return nil
 }
 
-func newRouter(authHandler *auth.Handler, userHandler *users.Handler) *http.ServeMux {
+func newRouter(authHandler *auth.Handler, userHandler *users.Handler, artistHandler *artists.Handler) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
 	config.DocsPath = ""
@@ -93,6 +97,7 @@ func newRouter(authHandler *auth.Handler, userHandler *users.Handler) *http.Serv
 
 	auth.RegisterRoutes(api, authHandler)
 	users.RegisterRoutes(api, userHandler)
+	artists.RegisterRoutes(api, artistHandler)
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
 		Method:        http.MethodGet,

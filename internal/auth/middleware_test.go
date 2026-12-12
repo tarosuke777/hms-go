@@ -26,12 +26,14 @@ func TestRequireAdminAuthenticatesOnlyAdminAccessTokens(t *testing.T) {
 			return Principal{ID: 10, Username: name, Role: RoleAdmin}, nil
 		case "general":
 			return Principal{ID: 20, Username: name, Role: RoleGeneral}, nil
+		case "unsupported":
+			return Principal{ID: 30, Username: name, Role: 0}, nil
 		default:
 			return Principal{}, ErrUserNotFound
 		}
 	})
 	handler := issuer.RequireAdmin(users)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if isUserManagementPath(r.URL.Path) {
+		if isPathWithinPrefix(r.URL.Path, "/api/users") {
 			principal, ok := PrincipalFromContext(r.Context())
 			if !ok {
 				t.Error("principal was not added to request context")
@@ -48,6 +50,10 @@ func TestRequireAdminAuthenticatesOnlyAdminAccessTokens(t *testing.T) {
 		t.Fatal(err)
 	}
 	generalToken, err := issuer.GenerateAccessToken("general")
+	if err != nil {
+		t.Fatal(err)
+	}
+	unsupportedRoleToken, err := issuer.GenerateAccessToken("unsupported")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +78,7 @@ func TestRequireAdminAuthenticatesOnlyAdminAccessTokens(t *testing.T) {
 	}{
 		{name: "admin access", path: "/api/users", token: accessToken, wantStatus: http.StatusNoContent},
 		{name: "general access", path: "/api/users", token: generalToken, wantStatus: http.StatusForbidden},
+		{name: "unsupported role", path: "/api/users", token: unsupportedRoleToken, wantStatus: http.StatusForbidden},
 		{name: "refresh token", path: "/api/users", token: refreshToken, wantStatus: http.StatusUnauthorized},
 		{name: "invalid signature", path: "/api/users", token: invalidSignatureToken, wantStatus: http.StatusUnauthorized},
 		{name: "missing token", path: "/api/users", wantStatus: http.StatusUnauthorized},
