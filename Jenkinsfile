@@ -5,13 +5,13 @@ pipeline {
         stage('Prepare Docker and Deploy') { 
             steps {
                 echo 'Building Docker Compose services...'
-                sh 'sudo docker compose build hms-go'
+                sh 'sudo docker compose build hms-go-api'
                     
                 echo 'Stopping and removing old containers...'
-                sh 'sudo docker compose down hms-go'
+                sh 'sudo docker compose down hms-go-api'
                     
                 echo 'Starting new containers...'
-                sh 'sudo docker compose up -d hms-go'
+                sh 'sudo docker compose up -d hms-go-api'
             }
         }
     }
