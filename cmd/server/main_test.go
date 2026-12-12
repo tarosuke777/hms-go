@@ -50,7 +50,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 	mux := newRouter(auth.NewHandler(nil, nil))
 	response := httptest.NewRecorder()
 
-	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/openapi.json", nil))
+	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/openapi-3.0.json", nil))
 
 	if response.Code != http.StatusOK {
 		t.Fatalf("OpenAPI status = %d, want %d", response.Code, http.StatusOK)
@@ -62,8 +62,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 	if err := json.Unmarshal(response.Body.Bytes(), &spec); err != nil {
 		t.Fatalf("decode generated OpenAPI spec: %v", err)
 	}
-	if spec.OpenAPI == "" {
-		t.Fatal("OpenAPI version is missing")
+	if spec.OpenAPI != "3.0.3" {
+		t.Fatalf("OpenAPI version = %q, want 3.0.3", spec.OpenAPI)
 	}
 	if _, ok := spec.Paths["/api/auth/login"]["post"]; !ok {
 		t.Fatal("generated spec is missing POST /api/auth/login")
