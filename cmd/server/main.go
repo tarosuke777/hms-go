@@ -17,6 +17,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/auth"
 	"hms/internal/docs"
+	"hms/internal/users"
 )
 
 func main() {
@@ -57,12 +58,17 @@ func run() error {
 		return err
 	}
 
-	users := auth.NewSQLUserRepository(db)
-	authenticator := auth.NewDatabaseAuthenticator(users)
+	authUsers := auth.NewSQLUserRepository(db)
+	authenticator := auth.NewDatabaseAuthenticator(authUsers)
+	userRepository := users.NewSQLRepository(db)
+	userHandler := users.NewHandler(users.NewService(userRepository))
 
 	server := &http.Server{
-		Addr:              ":8080",
-		Handler:           newRouter(auth.NewHandler(authenticator, issuer)),
+		Addr: ":8080",
+		Handler: issuer.RequireAdmin(authUsers)(newRouter(
+			auth.NewHandler(authenticator, issuer),
+			userHandler,
+		)),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("HTTP server listening on %s", server.Addr)
@@ -72,13 +78,21 @@ func run() error {
 	return nil
 }
 
-func newRouter(authHandler *auth.Handler) *http.ServeMux {
+func newRouter(authHandler *auth.Handler, userHandler *users.Handler) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
 	config.DocsPath = ""
+	config.OpenAPI.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		"bearerAuth": {
+			Type:         "http",
+			Scheme:       "bearer",
+			BearerFormat: "JWT",
+		},
+	}
 	api := humago.New(mux, config)
 
 	auth.RegisterRoutes(api, authHandler)
+	users.RegisterRoutes(api, userHandler)
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
 		Method:        http.MethodGet,

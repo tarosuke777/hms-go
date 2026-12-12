@@ -9,7 +9,13 @@ import (
 
 var ErrUserNotFound = errors.New("user not found")
 
+const (
+	RoleAdmin   = 1
+	RoleGeneral = 2
+)
+
 type User struct {
+	ID           int
 	Name         string
 	PasswordHash string
 	Role         int
@@ -30,9 +36,9 @@ func NewSQLUserRepository(db *sql.DB) *SQLUserRepository {
 func (r *SQLUserRepository) FindByName(ctx context.Context, name string) (User, error) {
 	var user User
 	err := r.db.QueryRowContext(ctx,
-		"SELECT name, password, role FROM `user` WHERE name = ? LIMIT 1",
+		"SELECT id, name, password, role FROM `user` WHERE name = ? LIMIT 1",
 		name,
-	).Scan(&user.Name, &user.PasswordHash, &user.Role)
+	).Scan(&user.ID, &user.Name, &user.PasswordHash, &user.Role)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrUserNotFound
 	}
@@ -40,4 +46,19 @@ func (r *SQLUserRepository) FindByName(ctx context.Context, name string) (User, 
 		return User{}, fmt.Errorf("find user by name: %w", err)
 	}
 	return user, nil
+}
+
+func (r *SQLUserRepository) FindPrincipalByName(ctx context.Context, name string) (Principal, error) {
+	var principal Principal
+	err := r.db.QueryRowContext(ctx,
+		"SELECT id, name, role FROM `user` WHERE name = ? LIMIT 1",
+		name,
+	).Scan(&principal.ID, &principal.Username, &principal.Role)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Principal{}, ErrUserNotFound
+	}
+	if err != nil {
+		return Principal{}, fmt.Errorf("find principal by name: %w", err)
+	}
+	return principal, nil
 }
