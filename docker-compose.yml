@@ -19,9 +19,7 @@ services:
       - jwt_secret
     networks:
       - home_network
-    ports:
-      - "${HMS_GO_PORT:-8080}:8080"
-    restart: unless-stopped
+    restart: always
 
 secrets:
   mysql_root_password:
