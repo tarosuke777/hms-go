@@ -114,12 +114,13 @@ func databaseDSN() (string, error) {
 	}
 
 	return (&mysql.Config{
-		User:   user,
-		Passwd: password,
-		Net:    "tcp",
-		Addr:   net.JoinHostPort(host, port),
-		DBName: database,
-		Params: map[string]string{"parseTime": "true"},
+		User:                 user,
+		Passwd:               password,
+		Net:                  "tcp",
+		Addr:                 net.JoinHostPort(host, port),
+		DBName:               database,
+		AllowNativePasswords: true,
+		Params:               map[string]string{"parseTime": "true"},
 	}).FormatDSN(), nil
 }
 
