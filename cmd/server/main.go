@@ -21,6 +21,8 @@ import (
 	"hms/internal/books"
 	"hms/internal/docs"
 	"hms/internal/music"
+	"hms/internal/trainingmenus"
+	"hms/internal/trainings"
 	"hms/internal/users"
 )
 
@@ -74,6 +76,10 @@ func run() error {
 	authorHandler := authors.NewHandler(authors.NewService(authorRepository))
 	bookRepository := books.NewSQLRepository(db)
 	bookHandler := books.NewHandler(books.NewService(bookRepository))
+	trainingMenuRepository := trainingmenus.NewSQLRepository(db)
+	trainingMenuHandler := trainingmenus.NewHandler(trainingmenus.NewService(trainingMenuRepository))
+	trainingRepository := trainings.NewSQLRepository(db)
+	trainingHandler := trainings.NewHandler(trainings.NewService(trainingRepository))
 
 	server := &http.Server{
 		Addr: ":8080",
@@ -82,6 +88,9 @@ func run() error {
 			"/api/music",
 			"/api/authors",
 			"/api/books",
+			"/api/training-menus",
+			"/api/trainings",
+			"/api/target-areas",
 		)(issuer.RequireAdmin(authUsers)(newRouter(
 			auth.NewHandler(authenticator, issuer),
 			userHandler,
@@ -89,6 +98,8 @@ func run() error {
 			musicHandler,
 			authorHandler,
 			bookHandler,
+			trainingMenuHandler,
+			trainingHandler,
 		))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -106,6 +117,8 @@ func newRouter(
 	musicHandler *music.Handler,
 	authorHandler *authors.Handler,
 	bookHandler *books.Handler,
+	trainingMenuHandler *trainingmenus.Handler,
+	trainingHandler *trainings.Handler,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
@@ -125,6 +138,8 @@ func newRouter(
 	music.RegisterRoutes(api, musicHandler)
 	authors.RegisterRoutes(api, authorHandler)
 	books.RegisterRoutes(api, bookHandler)
+	trainingmenus.RegisterRoutes(api, trainingMenuHandler)
+	trainings.RegisterRoutes(api, trainingHandler)
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
 		Method:        http.MethodGet,

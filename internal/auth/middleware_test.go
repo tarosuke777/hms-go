@@ -107,7 +107,15 @@ func TestRequireAuthenticatedSupportsMultiplePathPrefixes(t *testing.T) {
 	users := principalRepositoryFunc(func(_ context.Context, name string) (Principal, error) {
 		return Principal{ID: 42, Username: name, Role: RoleGeneral}, nil
 	})
-	handler := issuer.RequireAuthenticated(users, "/api/artists", "/api/music", "/api/authors", "/api/books")(
+	handler := issuer.RequireAuthenticated(users,
+		"/api/artists",
+		"/api/music",
+		"/api/authors",
+		"/api/books",
+		"/api/training-menus",
+		"/api/trainings",
+		"/api/target-areas",
+	)(
 		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			w.WriteHeader(http.StatusNoContent)
 		}),
@@ -117,7 +125,15 @@ func TestRequireAuthenticatedSupportsMultiplePathPrefixes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, path := range []string{"/api/artists", "/api/music", "/api/authors", "/api/books"} {
+	for _, path := range []string{
+		"/api/artists",
+		"/api/music",
+		"/api/authors",
+		"/api/books",
+		"/api/training-menus",
+		"/api/trainings",
+		"/api/target-areas",
+	} {
 		t.Run(path, func(t *testing.T) {
 			request := httptest.NewRequest(http.MethodGet, path, nil)
 			request.Header.Set("Authorization", "Bearer "+token)
