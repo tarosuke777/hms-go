@@ -27,6 +27,7 @@ type User struct {
 
 type Repository interface {
 	List(ctx context.Context) ([]User, error)
+	Get(ctx context.Context, id int) (User, error)
 	Create(ctx context.Context, name, passwordHash string, role, actorID int) (User, error)
 	Update(ctx context.Context, id int, name string, passwordHash *string, role, version, actorID int) (User, error)
 }
@@ -61,6 +62,17 @@ func (r *SQLRepository) List(ctx context.Context) ([]User, error) {
 		return nil, fmt.Errorf("iterate users: %w", err)
 	}
 	return users, nil
+}
+
+func (r *SQLRepository) Get(ctx context.Context, id int) (User, error) {
+	user, err := findUser(ctx, r.db, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return User{}, ErrUserNotFound
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("find user by ID: %w", err)
+	}
+	return user, nil
 }
 
 func (r *SQLRepository) Create(ctx context.Context, name, passwordHash string, role, actorID int) (User, error) {

@@ -25,6 +25,13 @@ func (s *Service) List(ctx context.Context) ([]User, error) {
 	return s.repository.List(ctx)
 }
 
+func (s *Service) Get(ctx context.Context, id int) (User, error) {
+	if id <= 0 {
+		return User{}, ErrInvalidUser
+	}
+	return s.repository.Get(ctx, id)
+}
+
 func (s *Service) Create(ctx context.Context, name, password, role string, actorID int) (User, error) {
 	if err := validateName(name); err != nil {
 		return User{}, err
