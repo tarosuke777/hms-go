@@ -15,6 +15,8 @@ import (
 	"hms/internal/authors"
 	"hms/internal/books"
 	"hms/internal/music"
+	"hms/internal/trainingmenus"
+	"hms/internal/trainings"
 	"hms/internal/users"
 )
 
@@ -59,6 +61,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		music.NewHandler(nil),
 		authors.NewHandler(nil),
 		books.NewHandler(nil),
+		trainingmenus.NewHandler(nil),
+		trainings.NewHandler(nil),
 	)
 	response := httptest.NewRecorder()
 
@@ -87,16 +91,21 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		t.Fatal("generated spec is missing GET /healthz")
 	}
 	for path, methods := range map[string][]string{
-		"/api/users":        {"get", "post"},
-		"/api/users/{id}":   {"get", "put"},
-		"/api/artists":      {"get", "post"},
-		"/api/artists/{id}": {"get", "put", "delete"},
-		"/api/music":        {"get", "post"},
-		"/api/music/{id}":   {"get", "put", "delete"},
-		"/api/authors":      {"get", "post"},
-		"/api/authors/{id}": {"get", "put", "delete"},
-		"/api/books":        {"get", "post"},
-		"/api/books/{id}":   {"get", "put", "delete"},
+		"/api/users":               {"get", "post"},
+		"/api/users/{id}":          {"get", "put"},
+		"/api/artists":             {"get", "post"},
+		"/api/artists/{id}":        {"get", "put", "delete"},
+		"/api/music":               {"get", "post"},
+		"/api/music/{id}":          {"get", "put", "delete"},
+		"/api/authors":             {"get", "post"},
+		"/api/authors/{id}":        {"get", "put", "delete"},
+		"/api/books":               {"get", "post"},
+		"/api/books/{id}":          {"get", "put", "delete"},
+		"/api/training-menus":      {"get", "post"},
+		"/api/training-menus/{id}": {"get", "put", "delete"},
+		"/api/trainings":           {"get", "post"},
+		"/api/trainings/{id}":      {"get", "put", "delete"},
+		"/api/target-areas":        {"get"},
 	} {
 		for _, method := range methods {
 			if _, ok := spec.Paths[path][method]; !ok {

@@ -28,6 +28,17 @@ Access and refresh JWTs use the configured shared secret.
 | `POST` | `/api/books` | Register a book for the authenticated user |
 | `PUT` | `/api/books/{id}` | Update a book owned by the authenticated user |
 | `DELETE` | `/api/books/{id}` | Delete a book owned by the authenticated user |
+| `GET` | `/api/training-menus` | List the authenticated user's training menus |
+| `GET` | `/api/training-menus/{id}` | Get a training menu owned by the authenticated user |
+| `POST` | `/api/training-menus` | Create a training menu |
+| `PUT` | `/api/training-menus/{id}` | Update a training menu |
+| `DELETE` | `/api/training-menus/{id}` | Delete a training menu |
+| `GET` | `/api/trainings` | List the authenticated user's training records |
+| `GET` | `/api/trainings/{id}` | Get a training record |
+| `POST` | `/api/trainings` | Record a training |
+| `PUT` | `/api/trainings/{id}` | Update a training record |
+| `DELETE` | `/api/trainings/{id}` | Delete a training record |
+| `GET` | `/api/target-areas` | List target area IDs and labels |
 | `GET` | `/api/music` | List the authenticated user's music |
 | `GET` | `/api/music/{id}` | Get music owned by the authenticated user |
 | `POST` | `/api/music` | Register music for the authenticated user |
@@ -69,6 +80,12 @@ user. The list endpoint accepts optional `genre` (numeric code), `authorId`, and
 `4` (PHOTO_BOOK), and `99` (OTHER). Create and update requests accept `name`,
 `authorId`, `genre` as a code, `isAdult`, and optional `link` and `note`; updates
 also require the current `version`.
+
+Training and training-menu requests require a valid access token and are scoped
+to the authenticated user. Training dates use `YYYY-MM-DD`; training records
+may include `trainingMenuId`, `weight`, `reps`, and `sets`. Training-menu
+`targetAreaId` values come from `GET /api/target-areas`. Updates require the
+current `version`.
 
 Music requests require a valid access token and are scoped to the authenticated
 user's ID. `GET /api/music` accepts an optional `artistId` query parameter to
