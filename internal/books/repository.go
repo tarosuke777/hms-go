@@ -13,14 +13,14 @@ var (
 	ErrVersionConflict = errors.New("book version conflict")
 )
 
-type Genre string
+type Genre int
 
 const (
-	GenreTechnical Genre = "TECHNICAL"
-	GenreManga     Genre = "MANGA"
-	GenreNovel     Genre = "NOVEL"
-	GenrePhotoBook Genre = "PHOTO_BOOK"
-	GenreOther     Genre = "OTHER"
+	GenreTechnical Genre = 1
+	GenreManga     Genre = 2
+	GenreNovel     Genre = 3
+	GenrePhotoBook Genre = 4
+	GenreOther     Genre = 99
 )
 
 type Book struct {
@@ -251,44 +251,18 @@ func scanBook(row rowScanner) (Book, error) {
 	if note.Valid {
 		book.Note = &note.String
 	}
-	genre, ok := genreFromCode(genreCode)
-	if !ok {
+	if !isValidGenre(Genre(genreCode)) {
 		return Book{}, fmt.Errorf("unknown book genre code %d", genreCode)
 	}
-	book.Genre = genre
+	book.Genre = Genre(genreCode)
 	return book, nil
 }
 
-func genreCode(genre Genre) (int, bool) {
+func isValidGenre(genre Genre) bool {
 	switch genre {
-	case GenreTechnical:
-		return 1, true
-	case GenreManga:
-		return 2, true
-	case GenreNovel:
-		return 3, true
-	case GenrePhotoBook:
-		return 4, true
-	case GenreOther:
-		return 99, true
+	case GenreTechnical, GenreManga, GenreNovel, GenrePhotoBook, GenreOther:
+		return true
 	default:
-		return 0, false
-	}
-}
-
-func genreFromCode(code int) (Genre, bool) {
-	switch code {
-	case 1:
-		return GenreTechnical, true
-	case 2:
-		return GenreManga, true
-	case 3:
-		return GenreNovel, true
-	case 4:
-		return GenrePhotoBook, true
-	case 99:
-		return GenreOther, true
-	default:
-		return "", false
+		return false
 	}
 }

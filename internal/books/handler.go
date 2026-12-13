@@ -17,7 +17,7 @@ type Handler struct {
 }
 
 type ListInput struct {
-	Genre    string                     `query:"genre" doc:"Book genre code name"`
+	Genre    shared.OptionalParam[int]  `query:"genre" doc:"Book genre code: 1=TECHNICAL, 2=MANGA, 3=NOVEL, 4=PHOTO_BOOK, 99=OTHER"`
 	AuthorID shared.OptionalParam[int]  `query:"authorId" doc:"Filter by author ID"`
 	IsAdult  shared.OptionalParam[bool] `query:"isAdult" doc:"Filter by adult-content flag"`
 }
@@ -36,7 +36,7 @@ type CreateInput struct {
 		AuthorID int     `json:"authorId" doc:"Author ID"`
 		Link     *string `json:"link,omitempty" doc:"Book URL" maxLength:"255"`
 		Note     *string `json:"note,omitempty" doc:"Book note"`
-		Genre    Genre   `json:"genre" doc:"TECHNICAL, MANGA, NOVEL, PHOTO_BOOK, or OTHER"`
+		Genre    int     `json:"genre" doc:"Genre code: 1=TECHNICAL, 2=MANGA, 3=NOVEL, 4=PHOTO_BOOK, 99=OTHER"`
 		IsAdult  bool    `json:"isAdult,omitempty" doc:"Whether the book is for adults"`
 	}
 }
@@ -48,7 +48,7 @@ type UpdateInput struct {
 		AuthorID int     `json:"authorId" doc:"Author ID"`
 		Link     *string `json:"link,omitempty" doc:"Book URL" maxLength:"255"`
 		Note     *string `json:"note,omitempty" doc:"Book note"`
-		Genre    Genre   `json:"genre" doc:"TECHNICAL, MANGA, NOVEL, PHOTO_BOOK, or OTHER"`
+		Genre    int     `json:"genre" doc:"Genre code: 1=TECHNICAL, 2=MANGA, 3=NOVEL, 4=PHOTO_BOOK, 99=OTHER"`
 		IsAdult  bool    `json:"isAdult,omitempty" doc:"Whether the book is for adults"`
 		Version  int     `json:"version" doc:"Current entity version"`
 	}
@@ -60,7 +60,7 @@ type BookResponse struct {
 	AuthorID  *int      `json:"authorId" doc:"Author ID"`
 	Link      *string   `json:"link" doc:"Book URL"`
 	Note      *string   `json:"note" doc:"Book note"`
-	Genre     Genre     `json:"genre" doc:"Book genre"`
+	Genre     int       `json:"genre" doc:"Book genre code"`
 	IsAdult   bool      `json:"isAdult" doc:"Whether the book is for adults"`
 	CreatedAt time.Time `json:"createdAt" doc:"Creation time"`
 	UpdatedAt time.Time `json:"updatedAt" doc:"Last update time"`
@@ -144,7 +144,11 @@ func (h *Handler) list(ctx context.Context, request *ListInput) (*ListOutput, er
 	if request.IsAdult.IsSet {
 		isAdult = &request.IsAdult.Value
 	}
-	books, err := h.service.List(ctx, principal.ID, request.Genre, authorID, isAdult)
+	var genreCode *int
+	if request.Genre.IsSet {
+		genreCode = &request.Genre.Value
+	}
+	books, err := h.service.List(ctx, principal.ID, genreCode, authorID, isAdult)
 	if err != nil {
 		return nil, bookError(err)
 	}
@@ -248,7 +252,7 @@ func toResponse(book Book) BookResponse {
 		AuthorID:  book.AuthorID,
 		Link:      book.Link,
 		Note:      book.Note,
-		Genre:     book.Genre,
+		Genre:     int(book.Genre),
 		IsAdult:   book.IsAdult,
 		CreatedAt: book.CreatedAt,
 		UpdatedAt: book.UpdatedAt,

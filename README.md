@@ -64,10 +64,11 @@ Author requests require a valid access token and are scoped to the authenticated
 user. Updates require the current `version`.
 
 Book requests require a valid access token and are scoped to the authenticated
-user. The list endpoint accepts optional `genre` (`TECHNICAL`, `MANGA`, `NOVEL`,
-`PHOTO_BOOK`, or `OTHER`), `authorId`, and `isAdult` filters. Create and update
-requests accept `name`, `authorId`, `genre`, `isAdult`, and optional `link` and
-`note`; updates also require the current `version`.
+user. The list endpoint accepts optional `genre` (numeric code), `authorId`, and
+`isAdult` filters. Genre codes are `1` (TECHNICAL), `2` (MANGA), `3` (NOVEL),
+`4` (PHOTO_BOOK), and `99` (OTHER). Create and update requests accept `name`,
+`authorId`, `genre` as a code, `isAdult`, and optional `link` and `note`; updates
+also require the current `version`.
 
 Music requests require a valid access token and are scoped to the authenticated
 user's ID. `GET /api/music` accepts an optional `artistId` query parameter to

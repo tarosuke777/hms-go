@@ -24,8 +24,7 @@ func (r *testRepository) ListByOwner(_ context.Context, ownerID int, filterGenre
 		if book.CreatedBy != ownerID {
 			continue
 		}
-		code, _ := genreCode(book.Genre)
-		if filterGenreCode != nil && code != *filterGenreCode {
+		if filterGenreCode != nil && int(book.Genre) != *filterGenreCode {
 			continue
 		}
 		if authorID != nil && (book.AuthorID == nil || *book.AuthorID != *authorID) {
@@ -51,14 +50,13 @@ func (r *testRepository) FindByIDAndOwner(_ context.Context, id, ownerID int) (B
 func (r *testRepository) Create(_ context.Context, name string, authorID int, link, note *string, genreCode int, isAdult bool, ownerID int) (Book, error) {
 	now := time.Now()
 	author := authorID
-	genre, _ := genreFromCode(genreCode)
 	book := Book{
 		ID:        4,
 		Name:      name,
 		AuthorID:  &author,
 		Link:      link,
 		Note:      note,
-		Genre:     genre,
+		Genre:     Genre(genreCode),
 		IsAdult:   isAdult,
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -78,12 +76,11 @@ func (r *testRepository) Update(_ context.Context, id int, name string, authorID
 		if book.Version != version {
 			return Book{}, ErrVersionConflict
 		}
-		genre, _ := genreFromCode(genreCode)
 		book.Name = name
 		book.AuthorID = intPointer(authorID)
 		book.Link = link
 		book.Note = note
-		book.Genre = genre
+		book.Genre = Genre(genreCode)
 		book.IsAdult = isAdult
 		book.UpdatedBy = ownerID
 		book.UpdatedAt = time.Now()
@@ -142,7 +139,7 @@ func TestBookAPIsAreAuthenticatedAndScopedToCurrentUser(t *testing.T) {
 		t.Fatalf("book list = %+v, want books owned by user 42", list)
 	}
 
-	filteredResponse := performRequest(handler, token, http.MethodGet, "/api/books?genre=TECHNICAL&authorId=7&isAdult=false", "")
+	filteredResponse := performRequest(handler, token, http.MethodGet, "/api/books?genre=1&authorId=7&isAdult=false", "")
 	if filteredResponse.Code != http.StatusOK {
 		t.Fatalf("filtered list status = %d, want %d; body=%s", filteredResponse.Code, http.StatusOK, filteredResponse.Body)
 	}
@@ -153,7 +150,7 @@ func TestBookAPIsAreAuthenticatedAndScopedToCurrentUser(t *testing.T) {
 	if len(filtered) != 1 || filtered[0].ID != 1 {
 		t.Fatalf("filtered list = %+v, want only book 1", filtered)
 	}
-	invalidFilterResponse := performRequest(handler, token, http.MethodGet, "/api/books?genre=INVALID", "")
+	invalidFilterResponse := performRequest(handler, token, http.MethodGet, "/api/books?genre=5", "")
 	if invalidFilterResponse.Code != http.StatusBadRequest {
 		t.Fatalf("invalid genre status = %d, want %d", invalidFilterResponse.Code, http.StatusBadRequest)
 	}
@@ -163,17 +160,24 @@ func TestBookAPIsAreAuthenticatedAndScopedToCurrentUser(t *testing.T) {
 	}
 
 	createResponse := performRequest(handler, token, http.MethodPost, "/api/books",
-		`{"name":"New book","authorId":7,"genre":"NOVEL","link":"https://example.test/book","note":"Example note"}`)
+		`{"name":"New book","authorId":7,"genre":3,"link":"https://example.test/book","note":"Example note"}`)
 	if createResponse.Code != http.StatusCreated {
 		t.Fatalf("create status = %d, want %d; body=%s", createResponse.Code, http.StatusCreated, createResponse.Body)
 	}
+	var createdResponse BookResponse
+	if err := json.Unmarshal(createResponse.Body.Bytes(), &createdResponse); err != nil {
+		t.Fatalf("decode created book: %v", err)
+	}
+	if createdResponse.Genre != 3 {
+		t.Fatalf("created response genre = %d, want code 3", createdResponse.Genre)
+	}
 	created := repository.books[len(repository.books)-1]
 	if created.CreatedBy != 42 || created.UpdatedBy != 42 || created.Genre != GenreNovel || created.AuthorID == nil || *created.AuthorID != 7 {
-		t.Fatalf("created book = %+v; want owner 42, author 7, and NOVEL genre", created)
+		t.Fatalf("created book = %+v; want owner 42, author 7, and genre code 3", created)
 	}
 
 	updateResponse := performRequest(handler, token, http.MethodPut, "/api/books/1",
-		`{"name":"Updated book","authorId":7,"genre":"MANGA","isAdult":true,"version":0}`)
+		`{"name":"Updated book","authorId":7,"genre":2,"isAdult":true,"version":0}`)
 	if updateResponse.Code != http.StatusOK {
 		t.Fatalf("update status = %d, want %d; body=%s", updateResponse.Code, http.StatusOK, updateResponse.Body)
 	}
