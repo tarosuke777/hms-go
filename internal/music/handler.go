@@ -5,36 +5,19 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"reflect"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"hms/internal/auth"
+	"hms/internal/shared"
 )
 
 type Handler struct {
 	service *Service
 }
 
-type optionalIntParameter struct {
-	Value int
-	IsSet bool
-}
-
-func (p optionalIntParameter) Schema(registry huma.Registry) *huma.Schema {
-	return huma.SchemaFromType(registry, reflect.TypeOf(p.Value))
-}
-
-func (p *optionalIntParameter) Receiver() reflect.Value {
-	return reflect.ValueOf(p).Elem().Field(0)
-}
-
-func (p *optionalIntParameter) OnParamSet(isSet bool, _ any) {
-	p.IsSet = isSet
-}
-
 type ListInput struct {
-	ArtistID optionalIntParameter `query:"artistId" doc:"Filter by associated artist ID"`
+	ArtistID shared.OptionalParam[int] `query:"artistId" doc:"Filter by associated artist ID"`
 }
 
 type ListOutput struct {
