@@ -48,6 +48,13 @@ func (s *Service) Update(ctx context.Context, id int, name string, version, owne
 	return s.repository.Update(ctx, id, name, version, ownerID)
 }
 
+func (s *Service) Delete(ctx context.Context, id, ownerID int) error {
+	if id <= 0 || ownerID <= 0 {
+		return ErrInvalidArtist
+	}
+	return s.repository.DeleteByIDAndOwner(ctx, id, ownerID)
+}
+
 func validateArtist(name string, ownerID int) error {
 	if strings.TrimSpace(name) == "" || utf8.RuneCountInString(name) > 50 || ownerID <= 0 {
 		return ErrInvalidArtist

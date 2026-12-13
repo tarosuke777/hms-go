@@ -17,6 +17,7 @@ Access and refresh JWTs use the configured shared secret.
 | `GET` | `/api/artists/{id}` | Get an artist owned by the authenticated user |
 | `POST` | `/api/artists` | Register an artist for the authenticated user |
 | `PUT` | `/api/artists/{id}` | Update an artist owned by the authenticated user |
+| `DELETE` | `/api/artists/{id}` | Delete an artist owned by the authenticated user |
 | `GET` | `/api/music` | List the authenticated user's music |
 | `GET` | `/api/music/{id}` | Get music owned by the authenticated user |
 | `POST` | `/api/music` | Register music for the authenticated user |
