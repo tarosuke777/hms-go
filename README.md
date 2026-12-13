@@ -51,9 +51,10 @@ are scoped to the authenticated user's ID; ownership and audit IDs are never
 accepted from the request body. Artist updates require the current `version`.
 
 Music requests require a valid access token and are scoped to the authenticated
-user's ID. Create and update requests accept `name`, optional `artistId`, and
-optional `link`; updates also require the current `version`. The API controls
-audit IDs and returns the associated artist ID.
+user's ID. `GET /api/music` accepts an optional `artistId` query parameter to
+filter by associated artist. Create and update requests accept `name`, optional
+`artistId`, and optional `link`; updates also require the current `version`.
+The API controls audit IDs and returns the associated artist ID.
 
 ## Run locally
 

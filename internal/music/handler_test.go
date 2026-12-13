@@ -18,12 +18,16 @@ type testRepository struct {
 	items []Music
 }
 
-func (r *testRepository) ListByOwner(_ context.Context, ownerID int) ([]Music, error) {
+func (r *testRepository) ListByOwner(_ context.Context, ownerID int, artistID *int) ([]Music, error) {
 	items := make([]Music, 0)
 	for _, item := range r.items {
-		if item.CreatedBy == ownerID {
-			items = append(items, item)
+		if item.CreatedBy != ownerID {
+			continue
 		}
+		if artistID != nil && (item.ArtistID == nil || *item.ArtistID != *artistID) {
+			continue
+		}
+		items = append(items, item)
 	}
 	return items, nil
 }
@@ -93,7 +97,8 @@ func TestMusicAPIsAreAuthenticatedAndScopedToCurrentUser(t *testing.T) {
 	repository := &testRepository{
 		items: []Music{
 			{ID: 1, Name: "Owned song", ArtistID: intPointer(4), CreatedBy: 42, Version: 0},
-			{ID: 2, Name: "Other user's song", CreatedBy: 99, Version: 0},
+			{ID: 2, Name: "Other user's song", ArtistID: intPointer(4), CreatedBy: 99, Version: 0},
+			{ID: 3, Name: "Another owned song", ArtistID: intPointer(5), CreatedBy: 42, Version: 0},
 		},
 	}
 	mux := http.NewServeMux()
@@ -117,8 +122,23 @@ func TestMusicAPIsAreAuthenticatedAndScopedToCurrentUser(t *testing.T) {
 	if err := json.Unmarshal(listResponse.Body.Bytes(), &list); err != nil {
 		t.Fatalf("decode music list: %v", err)
 	}
-	if len(list) != 1 || list[0].ID != 1 {
-		t.Fatalf("music list = %+v, want only music owned by user 42", list)
+	if len(list) != 2 || list[0].ID != 1 || list[1].ID != 3 {
+		t.Fatalf("music list = %+v, want both songs owned by user 42", list)
+	}
+	filteredListResponse := performRequest(handler, token, http.MethodGet, "/api/music?artistId=4", "")
+	if filteredListResponse.Code != http.StatusOK {
+		t.Fatalf("filtered list status = %d, want %d; body=%s", filteredListResponse.Code, http.StatusOK, filteredListResponse.Body)
+	}
+	var filteredList []MusicResponse
+	if err := json.Unmarshal(filteredListResponse.Body.Bytes(), &filteredList); err != nil {
+		t.Fatalf("decode filtered music list: %v", err)
+	}
+	if len(filteredList) != 1 || filteredList[0].ID != 1 {
+		t.Fatalf("filtered music list = %+v, want only owned music associated with artist 4", filteredList)
+	}
+	invalidFilterResponse := performRequest(handler, token, http.MethodGet, "/api/music?artistId=0", "")
+	if invalidFilterResponse.Code != http.StatusBadRequest {
+		t.Fatalf("invalid filter status = %d, want %d", invalidFilterResponse.Code, http.StatusBadRequest)
 	}
 
 	getResponse := performRequest(handler, token, http.MethodGet, "/api/music/1", "")

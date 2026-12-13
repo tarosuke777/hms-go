@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -15,7 +16,26 @@ type Handler struct {
 	service *Service
 }
 
-type ListInput struct{}
+type optionalIntParameter struct {
+	Value int
+	IsSet bool
+}
+
+func (p optionalIntParameter) Schema(registry huma.Registry) *huma.Schema {
+	return huma.SchemaFromType(registry, reflect.TypeOf(p.Value))
+}
+
+func (p *optionalIntParameter) Receiver() reflect.Value {
+	return reflect.ValueOf(p).Elem().Field(0)
+}
+
+func (p *optionalIntParameter) OnParamSet(isSet bool, _ any) {
+	p.IsSet = isSet
+}
+
+type ListInput struct {
+	ArtistID optionalIntParameter `query:"artistId" doc:"Filter by associated artist ID"`
+}
 
 type ListOutput struct {
 	Body []MusicResponse
@@ -69,9 +89,9 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		OperationID: "listMusic",
 		Method:      http.MethodGet,
 		Path:        "/api/music",
-		Summary:     "List the authenticated user's music",
+		Summary:     "List the authenticated user's music, optionally filtered by artist",
 		Tags:        []string{"Music"},
-		Errors:      []int{401, 500, 503},
+		Errors:      []int{400, 401, 500, 503},
 		Security:    security,
 	}, handler.list)
 	huma.Register(api, huma.Operation{
@@ -114,7 +134,7 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 	}, handler.delete)
 }
 
-func (h *Handler) list(ctx context.Context, _ *ListInput) (*ListOutput, error) {
+func (h *Handler) list(ctx context.Context, request *ListInput) (*ListOutput, error) {
 	principal, ok := auth.PrincipalFromContext(ctx)
 	if !ok {
 		return nil, huma.Error401Unauthorized("valid access token required")
@@ -122,7 +142,11 @@ func (h *Handler) list(ctx context.Context, _ *ListInput) (*ListOutput, error) {
 	if h.service == nil {
 		return nil, huma.Error503ServiceUnavailable("music service is not configured")
 	}
-	items, err := h.service.List(ctx, principal.ID)
+	var artistID *int
+	if request.ArtistID.IsSet {
+		artistID = &request.ArtistID.Value
+	}
+	items, err := h.service.List(ctx, principal.ID, artistID)
 	if err != nil {
 		return nil, musicError(err)
 	}

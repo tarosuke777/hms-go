@@ -26,7 +26,7 @@ type Music struct {
 }
 
 type Repository interface {
-	ListByOwner(ctx context.Context, ownerID int) ([]Music, error)
+	ListByOwner(ctx context.Context, ownerID int, artistID *int) ([]Music, error)
 	FindByIDAndOwner(ctx context.Context, id, ownerID int) (Music, error)
 	Create(ctx context.Context, name string, artistID *int, link string, ownerID int) (Music, error)
 	Update(ctx context.Context, id int, name string, artistID *int, link string, version, ownerID int) (Music, error)
@@ -41,12 +41,19 @@ func NewSQLRepository(db *sql.DB) *SQLRepository {
 	return &SQLRepository{db: db}
 }
 
-func (r *SQLRepository) ListByOwner(ctx context.Context, ownerID int) ([]Music, error) {
-	rows, err := r.db.QueryContext(ctx, `
+func (r *SQLRepository) ListByOwner(ctx context.Context, ownerID int, artistID *int) ([]Music, error) {
+	query := `
 		SELECT id, name, artist_id, link, created_at, updated_at, created_by, updated_by, version
 		FROM music
-		WHERE created_by = ?
-		ORDER BY id`, ownerID)
+		WHERE created_by = ?`
+	args := []any{ownerID}
+	if artistID != nil {
+		query += " AND artist_id = ?"
+		args = append(args, *artistID)
+	}
+	query += " ORDER BY id"
+
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list music by owner: %w", err)
 	}
