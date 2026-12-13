@@ -18,6 +18,7 @@ import (
 	"hms/internal/artists"
 	"hms/internal/auth"
 	"hms/internal/docs"
+	"hms/internal/music"
 	"hms/internal/users"
 )
 
@@ -65,14 +66,21 @@ func run() error {
 	userHandler := users.NewHandler(users.NewService(userRepository))
 	artistRepository := artists.NewSQLRepository(db)
 	artistHandler := artists.NewHandler(artists.NewService(artistRepository))
+	musicRepository := music.NewSQLRepository(db)
+	musicHandler := music.NewHandler(music.NewService(musicRepository))
 
 	server := &http.Server{
 		Addr: ":8080",
-		Handler: issuer.RequireAuthenticated(authUsers, "/api/artists")(issuer.RequireAdmin(authUsers)(newRouter(
-			auth.NewHandler(authenticator, issuer),
-			userHandler,
-			artistHandler,
-		))),
+		Handler: issuer.RequireAuthenticated(authUsers, "/api/music")(
+			issuer.RequireAuthenticated(authUsers, "/api/artists")(
+				issuer.RequireAdmin(authUsers)(newRouter(
+					auth.NewHandler(authenticator, issuer),
+					userHandler,
+					artistHandler,
+					musicHandler,
+				)),
+			),
+		),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("HTTP server listening on %s", server.Addr)
@@ -82,7 +90,7 @@ func run() error {
 	return nil
 }
 
-func newRouter(authHandler *auth.Handler, userHandler *users.Handler, artistHandler *artists.Handler) *http.ServeMux {
+func newRouter(authHandler *auth.Handler, userHandler *users.Handler, artistHandler *artists.Handler, musicHandler *music.Handler) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
 	config.DocsPath = ""
@@ -98,6 +106,7 @@ func newRouter(authHandler *auth.Handler, userHandler *users.Handler, artistHand
 	auth.RegisterRoutes(api, authHandler)
 	users.RegisterRoutes(api, userHandler)
 	artists.RegisterRoutes(api, artistHandler)
+	music.RegisterRoutes(api, musicHandler)
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
 		Method:        http.MethodGet,

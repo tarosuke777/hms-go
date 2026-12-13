@@ -17,6 +17,11 @@ Access and refresh JWTs use the configured shared secret.
 | `GET` | `/api/artists/{id}` | Get an artist owned by the authenticated user |
 | `POST` | `/api/artists` | Register an artist for the authenticated user |
 | `PUT` | `/api/artists/{id}` | Update an artist owned by the authenticated user |
+| `GET` | `/api/music` | List the authenticated user's music |
+| `GET` | `/api/music/{id}` | Get music owned by the authenticated user |
+| `POST` | `/api/music` | Register music for the authenticated user |
+| `PUT` | `/api/music/{id}` | Update music owned by the authenticated user |
+| `DELETE` | `/api/music/{id}` | Delete music owned by the authenticated user |
 | `GET` | `/healthz` | Process health check |
 | `GET` | `/swagger/index.html` | Swagger UI |
 | `GET` | `/openapi.json` | OpenAPI 3 document generated from the Huma routes and Go types |
@@ -43,6 +48,11 @@ left unchanged when omitted. Responses never include password hashes.
 Artist requests require a valid access token. Artist lists and item operations
 are scoped to the authenticated user's ID; ownership and audit IDs are never
 accepted from the request body. Artist updates require the current `version`.
+
+Music requests require a valid access token and are scoped to the authenticated
+user's ID. Create and update requests accept `name`, optional `artistId`, and
+optional `link`; updates also require the current `version`. The API controls
+audit IDs and returns the associated artist ID.
 
 ## Run locally
 
