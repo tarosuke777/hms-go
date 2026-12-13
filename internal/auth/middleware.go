@@ -31,17 +31,17 @@ func PrincipalFromContext(ctx context.Context) (Principal, bool) {
 }
 
 func (i *JWTTokenIssuer) RequireAdmin(users PrincipalRepository) func(http.Handler) http.Handler {
-	return i.requirePrincipal(users, "/api/users", RoleAdmin)
+	return i.requirePrincipal(users, []string{"/api/users"}, RoleAdmin)
 }
 
-func (i *JWTTokenIssuer) RequireAuthenticated(users PrincipalRepository, pathPrefix string) func(http.Handler) http.Handler {
-	return i.requirePrincipal(users, pathPrefix, 0)
+func (i *JWTTokenIssuer) RequireAuthenticated(users PrincipalRepository, pathPrefixes ...string) func(http.Handler) http.Handler {
+	return i.requirePrincipal(users, pathPrefixes, 0)
 }
 
-func (i *JWTTokenIssuer) requirePrincipal(users PrincipalRepository, pathPrefix string, requiredRole int) func(http.Handler) http.Handler {
+func (i *JWTTokenIssuer) requirePrincipal(users PrincipalRepository, pathPrefixes []string, requiredRole int) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if !isPathWithinPrefix(r.URL.Path, pathPrefix) {
+			if !isPathWithinPrefixes(r.URL.Path, pathPrefixes) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -88,6 +88,15 @@ func (i *JWTTokenIssuer) requirePrincipal(users PrincipalRepository, pathPrefix 
 
 func isPathWithinPrefix(path, prefix string) bool {
 	return path == prefix || strings.HasPrefix(path, prefix+"/")
+}
+
+func isPathWithinPrefixes(path string, prefixes []string) bool {
+	for _, prefix := range prefixes {
+		if isPathWithinPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func writeAuthorizationError(w http.ResponseWriter, status int, detail string) {

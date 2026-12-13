@@ -18,6 +18,16 @@ Access and refresh JWTs use the configured shared secret.
 | `POST` | `/api/artists` | Register an artist for the authenticated user |
 | `PUT` | `/api/artists/{id}` | Update an artist owned by the authenticated user |
 | `DELETE` | `/api/artists/{id}` | Delete an artist owned by the authenticated user |
+| `GET` | `/api/authors` | List the authenticated user's authors |
+| `GET` | `/api/authors/{id}` | Get an author owned by the authenticated user |
+| `POST` | `/api/authors` | Register an author for the authenticated user |
+| `PUT` | `/api/authors/{id}` | Update an author owned by the authenticated user |
+| `DELETE` | `/api/authors/{id}` | Delete an author owned by the authenticated user |
+| `GET` | `/api/books` | List the authenticated user's books with optional filters |
+| `GET` | `/api/books/{id}` | Get a book owned by the authenticated user |
+| `POST` | `/api/books` | Register a book for the authenticated user |
+| `PUT` | `/api/books/{id}` | Update a book owned by the authenticated user |
+| `DELETE` | `/api/books/{id}` | Delete a book owned by the authenticated user |
 | `GET` | `/api/music` | List the authenticated user's music |
 | `GET` | `/api/music/{id}` | Get music owned by the authenticated user |
 | `POST` | `/api/music` | Register music for the authenticated user |
@@ -49,6 +59,16 @@ left unchanged when omitted. Responses never include password hashes.
 Artist requests require a valid access token. Artist lists and item operations
 are scoped to the authenticated user's ID; ownership and audit IDs are never
 accepted from the request body. Artist updates require the current `version`.
+
+Author requests require a valid access token and are scoped to the authenticated
+user. Updates require the current `version`.
+
+Book requests require a valid access token and are scoped to the authenticated
+user. The list endpoint accepts optional `genre` (numeric code), `authorId`, and
+`isAdult` filters. Genre codes are `1` (TECHNICAL), `2` (MANGA), `3` (NOVEL),
+`4` (PHOTO_BOOK), and `99` (OTHER). Create and update requests accept `name`,
+`authorId`, `genre` as a code, `isAdult`, and optional `link` and `note`; updates
+also require the current `version`.
 
 Music requests require a valid access token and are scoped to the authenticated
 user's ID. `GET /api/music` accepts an optional `artistId` query parameter to

@@ -17,6 +17,8 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/artists"
 	"hms/internal/auth"
+	"hms/internal/authors"
+	"hms/internal/books"
 	"hms/internal/docs"
 	"hms/internal/music"
 	"hms/internal/users"
@@ -68,19 +70,26 @@ func run() error {
 	artistHandler := artists.NewHandler(artists.NewService(artistRepository))
 	musicRepository := music.NewSQLRepository(db)
 	musicHandler := music.NewHandler(music.NewService(musicRepository))
+	authorRepository := authors.NewSQLRepository(db)
+	authorHandler := authors.NewHandler(authors.NewService(authorRepository))
+	bookRepository := books.NewSQLRepository(db)
+	bookHandler := books.NewHandler(books.NewService(bookRepository))
 
 	server := &http.Server{
 		Addr: ":8080",
-		Handler: issuer.RequireAuthenticated(authUsers, "/api/music")(
-			issuer.RequireAuthenticated(authUsers, "/api/artists")(
-				issuer.RequireAdmin(authUsers)(newRouter(
-					auth.NewHandler(authenticator, issuer),
-					userHandler,
-					artistHandler,
-					musicHandler,
-				)),
-			),
-		),
+		Handler: issuer.RequireAuthenticated(authUsers,
+			"/api/artists",
+			"/api/music",
+			"/api/authors",
+			"/api/books",
+		)(issuer.RequireAdmin(authUsers)(newRouter(
+			auth.NewHandler(authenticator, issuer),
+			userHandler,
+			artistHandler,
+			musicHandler,
+			authorHandler,
+			bookHandler,
+		))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("HTTP server listening on %s", server.Addr)
@@ -90,7 +99,14 @@ func run() error {
 	return nil
 }
 
-func newRouter(authHandler *auth.Handler, userHandler *users.Handler, artistHandler *artists.Handler, musicHandler *music.Handler) *http.ServeMux {
+func newRouter(
+	authHandler *auth.Handler,
+	userHandler *users.Handler,
+	artistHandler *artists.Handler,
+	musicHandler *music.Handler,
+	authorHandler *authors.Handler,
+	bookHandler *books.Handler,
+) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
 	config.DocsPath = ""
@@ -107,6 +123,8 @@ func newRouter(authHandler *auth.Handler, userHandler *users.Handler, artistHand
 	users.RegisterRoutes(api, userHandler)
 	artists.RegisterRoutes(api, artistHandler)
 	music.RegisterRoutes(api, musicHandler)
+	authors.RegisterRoutes(api, authorHandler)
+	books.RegisterRoutes(api, bookHandler)
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
 		Method:        http.MethodGet,

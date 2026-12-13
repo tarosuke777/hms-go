@@ -99,6 +99,43 @@ func TestRequireAdminAuthenticatesOnlyAdminAccessTokens(t *testing.T) {
 	}
 }
 
+func TestRequireAuthenticatedSupportsMultiplePathPrefixes(t *testing.T) {
+	issuer, err := NewJWTTokenIssuer("local-test-secret-with-at-least-32-bytes", time.Hour, 24*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	users := principalRepositoryFunc(func(_ context.Context, name string) (Principal, error) {
+		return Principal{ID: 42, Username: name, Role: RoleGeneral}, nil
+	})
+	handler := issuer.RequireAuthenticated(users, "/api/artists", "/api/music", "/api/authors", "/api/books")(
+		http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		}),
+	)
+	token, err := issuer.GenerateAccessToken("general")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, path := range []string{"/api/artists", "/api/music", "/api/authors", "/api/books"} {
+		t.Run(path, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, path, nil)
+			request.Header.Set("Authorization", "Bearer "+token)
+			response := httptest.NewRecorder()
+			handler.ServeHTTP(response, request)
+			if response.Code != http.StatusNoContent {
+				t.Fatalf("status = %d, want %d; body=%s", response.Code, http.StatusNoContent, response.Body)
+			}
+		})
+	}
+
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/books", nil))
+	if response.Code != http.StatusUnauthorized {
+		t.Fatalf("missing-token status = %d, want %d", response.Code, http.StatusUnauthorized)
+	}
+}
+
 func TestParseAccessTokenAcceptsLegacyAccessButRejectsLegacyRefreshToken(t *testing.T) {
 	issuer, err := NewJWTTokenIssuer("local-test-secret-with-at-least-32-bytes", time.Hour, 24*time.Hour)
 	if err != nil {
