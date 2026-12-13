@@ -28,6 +28,7 @@ type Repository interface {
 	FindByIDAndOwner(ctx context.Context, id, ownerID int) (Artist, error)
 	Create(ctx context.Context, name string, ownerID int) (Artist, error)
 	Update(ctx context.Context, id int, name string, version, ownerID int) (Artist, error)
+	DeleteByIDAndOwner(ctx context.Context, id, ownerID int) error
 }
 
 type SQLRepository struct {
@@ -145,6 +146,25 @@ func (r *SQLRepository) Update(ctx context.Context, id int, name string, version
 		return Artist{}, fmt.Errorf("commit update artist: %w", err)
 	}
 	return artist, nil
+}
+
+func (r *SQLRepository) DeleteByIDAndOwner(ctx context.Context, id, ownerID int) error {
+	result, err := r.db.ExecContext(ctx,
+		"DELETE FROM artist WHERE id = ? AND created_by = ?",
+		id,
+		ownerID,
+	)
+	if err != nil {
+		return fmt.Errorf("delete artist: %w", err)
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("read deleted artist count: %w", err)
+	}
+	if affected == 0 {
+		return ErrArtistNotFound
+	}
+	return nil
 }
 
 type rowScanner interface {

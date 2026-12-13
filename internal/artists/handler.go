@@ -96,6 +96,16 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		Errors:      []int{400, 401, 404, 409, 500, 503},
 		Security:    security,
 	}, handler.update)
+	huma.Register(api, huma.Operation{
+		OperationID:   "deleteArtist",
+		Method:        http.MethodDelete,
+		Path:          "/api/artists/{id}",
+		Summary:       "Delete an artist owned by the authenticated user",
+		Tags:          []string{"Artists"},
+		DefaultStatus: http.StatusNoContent,
+		Errors:        []int{400, 401, 404, 500, 503},
+		Security:      security,
+	}, handler.delete)
 }
 
 func (h *Handler) list(ctx context.Context, _ *ListInput) (*ListOutput, error) {
@@ -161,6 +171,20 @@ func (h *Handler) update(ctx context.Context, request *UpdateInput) (*ArtistOutp
 		return nil, artistError(err)
 	}
 	return &ArtistOutput{Body: toResponse(artist)}, nil
+}
+
+func (h *Handler) delete(ctx context.Context, request *GetInput) (*struct{}, error) {
+	principal, ok := auth.PrincipalFromContext(ctx)
+	if !ok {
+		return nil, huma.Error401Unauthorized("valid access token required")
+	}
+	if h.service == nil {
+		return nil, huma.Error503ServiceUnavailable("artist service is not configured")
+	}
+	if err := h.service.Delete(ctx, request.ID, principal.ID); err != nil {
+		return nil, artistError(err)
+	}
+	return nil, nil
 }
 
 func artistError(err error) error {

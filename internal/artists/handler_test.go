@@ -68,6 +68,16 @@ func (r *testRepository) Update(_ context.Context, id int, name string, version,
 	return Artist{}, ErrArtistNotFound
 }
 
+func (r *testRepository) DeleteByIDAndOwner(_ context.Context, id, ownerID int) error {
+	for index, artist := range r.artists {
+		if artist.ID == id && artist.CreatedBy == ownerID {
+			r.artists = append(r.artists[:index], r.artists[index+1:]...)
+			return nil
+		}
+	}
+	return ErrArtistNotFound
+}
+
 type testPrincipalRepository struct{}
 
 func (testPrincipalRepository) FindPrincipalByName(_ context.Context, name string) (auth.Principal, error) {
@@ -145,6 +155,22 @@ func TestArtistAPIsAreAuthenticatedAndScopedToCurrentUser(t *testing.T) {
 	}
 	if got := repository.artists[0].UpdatedBy; got != 42 {
 		t.Fatalf("updated_by = %d, want authenticated user ID 42", got)
+	}
+
+	foreignDeleteRequest := httptest.NewRequest(http.MethodDelete, "/api/artists/2", nil)
+	foreignDeleteRequest.Header.Set("Authorization", "Bearer "+token)
+	foreignDeleteResponse := httptest.NewRecorder()
+	handler.ServeHTTP(foreignDeleteResponse, foreignDeleteRequest)
+	if foreignDeleteResponse.Code != http.StatusNotFound {
+		t.Fatalf("foreign delete status = %d, want %d", foreignDeleteResponse.Code, http.StatusNotFound)
+	}
+
+	deleteRequest := httptest.NewRequest(http.MethodDelete, "/api/artists/1", nil)
+	deleteRequest.Header.Set("Authorization", "Bearer "+token)
+	deleteResponse := httptest.NewRecorder()
+	handler.ServeHTTP(deleteResponse, deleteRequest)
+	if deleteResponse.Code != http.StatusNoContent {
+		t.Fatalf("delete status = %d, want %d; body=%s", deleteResponse.Code, http.StatusNoContent, deleteResponse.Body)
 	}
 }
 

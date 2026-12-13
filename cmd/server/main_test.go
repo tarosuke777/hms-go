@@ -81,7 +81,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/users":        {"get", "post"},
 		"/api/users/{id}":   {"get", "put"},
 		"/api/artists":      {"get", "post"},
-		"/api/artists/{id}": {"get", "put"},
+		"/api/artists/{id}": {"get", "put", "delete"},
 		"/api/music":        {"get", "post"},
 		"/api/music/{id}":   {"get", "put", "delete"},
 	} {
