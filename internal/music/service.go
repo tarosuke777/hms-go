@@ -17,11 +17,11 @@ func NewService(repository Repository) *Service {
 	return &Service{repository: repository}
 }
 
-func (s *Service) List(ctx context.Context, ownerID int) ([]Music, error) {
-	if ownerID <= 0 {
+func (s *Service) List(ctx context.Context, ownerID int, artistID *int) ([]Music, error) {
+	if ownerID <= 0 || (artistID != nil && *artistID <= 0) {
 		return nil, ErrInvalidMusic
 	}
-	return s.repository.ListByOwner(ctx, ownerID)
+	return s.repository.ListByOwner(ctx, ownerID, artistID)
 }
 
 func (s *Service) Get(ctx context.Context, id, ownerID int) (Music, error) {
