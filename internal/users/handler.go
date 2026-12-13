@@ -21,6 +21,10 @@ type ListOutput struct {
 	Body []UserResponse
 }
 
+type GetInput struct {
+	ID int `path:"id" doc:"User ID"`
+}
+
 type CreateInput struct {
 	Body struct {
 		Name     string `json:"name" doc:"User name" minLength:"1" maxLength:"50"`
@@ -70,6 +74,15 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		Security:    security,
 	}, handler.list)
 	huma.Register(api, huma.Operation{
+		OperationID: "getUser",
+		Method:      http.MethodGet,
+		Path:        "/api/users/{id}",
+		Summary:     "Get a user (administrators only)",
+		Tags:        []string{"Users"},
+		Errors:      []int{400, 401, 403, 404, 500, 503},
+		Security:    security,
+	}, handler.get)
+	huma.Register(api, huma.Operation{
 		OperationID:   "createUser",
 		Method:        http.MethodPost,
 		Path:          "/api/users",
@@ -107,6 +120,20 @@ func (h *Handler) list(ctx context.Context, _ *ListInput) (*ListOutput, error) {
 		output.Body = append(output.Body, toResponse(user))
 	}
 	return output, nil
+}
+
+func (h *Handler) get(ctx context.Context, request *GetInput) (*UserOutput, error) {
+	if _, ok := auth.PrincipalFromContext(ctx); !ok {
+		return nil, huma.Error401Unauthorized("valid access token required")
+	}
+	if h.service == nil {
+		return nil, huma.Error503ServiceUnavailable("user service is not configured")
+	}
+	user, err := h.service.Get(ctx, request.ID)
+	if err != nil {
+		return nil, userError(err)
+	}
+	return &UserOutput{Body: toResponse(user)}, nil
 }
 
 func (h *Handler) create(ctx context.Context, request *CreateInput) (*UserOutput, error) {

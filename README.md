@@ -10,6 +10,7 @@ Access and refresh JWTs use the configured shared secret.
 | --- | --- | --- |
 | `POST` | `/api/auth/login` | Authenticate and return access and refresh tokens |
 | `GET` | `/api/users` | List users (administrators only) |
+| `GET` | `/api/users/{id}` | Get a user (administrators only) |
 | `POST` | `/api/users` | Register a user (administrators only) |
 | `PUT` | `/api/users/{id}` | Update a user (administrators only) |
 | `GET` | `/api/artists` | List the authenticated user's artists |

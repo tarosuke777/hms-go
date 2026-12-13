@@ -23,7 +23,7 @@ func (principalRepository) FindPrincipalByName(_ context.Context, name string) (
 	return auth.Principal{}, auth.ErrUserNotFound
 }
 
-func TestAdminCanListCreateAndUpdateUsers(t *testing.T) {
+func TestAdminCanListGetCreateAndUpdateUsers(t *testing.T) {
 	repository := &serviceRepository{}
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("Test API", "1.0.0"))
@@ -44,6 +44,24 @@ func TestAdminCanListCreateAndUpdateUsers(t *testing.T) {
 	handler.ServeHTTP(listResponse, listRequest)
 	if listResponse.Code != http.StatusOK {
 		t.Fatalf("list status = %d, want %d; body=%s", listResponse.Code, http.StatusOK, listResponse.Body)
+	}
+
+	getRequest := httptest.NewRequest(http.MethodGet, "/api/users/7", nil)
+	getRequest.Header.Set("Authorization", "Bearer "+token)
+	getResponse := httptest.NewRecorder()
+	handler.ServeHTTP(getResponse, getRequest)
+	if getResponse.Code != http.StatusOK {
+		t.Fatalf("get status = %d, want %d; body=%s", getResponse.Code, http.StatusOK, getResponse.Body)
+	}
+	var getBody map[string]any
+	if err := json.Unmarshal(getResponse.Body.Bytes(), &getBody); err != nil {
+		t.Fatalf("decode get response: %v", err)
+	}
+	if getBody["id"] != float64(7) || getBody["name"] != "admin" {
+		t.Fatalf("get response = %v, want user 7", getBody)
+	}
+	if _, ok := getBody["password"]; ok {
+		t.Fatal("get response exposed password")
 	}
 
 	createRequest := httptest.NewRequest(http.MethodPost, "/api/users", strings.NewReader(

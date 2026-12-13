@@ -24,6 +24,10 @@ func (r *serviceRepository) List(context.Context) ([]User, error) {
 	return []User{{ID: 1, Name: "admin", Role: auth.RoleAdmin}}, nil
 }
 
+func (r *serviceRepository) Get(_ context.Context, id int) (User, error) {
+	return User{ID: id, Name: "admin", Role: auth.RoleAdmin}, nil
+}
+
 func (r *serviceRepository) Create(_ context.Context, name, passwordHash string, role, actorID int) (User, error) {
 	r.createdName = name
 	r.createdPasswordHash = passwordHash

@@ -78,7 +78,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 	}
 	for path, methods := range map[string][]string{
 		"/api/users":        {"get", "post"},
-		"/api/users/{id}":   {"put"},
+		"/api/users/{id}":   {"get", "put"},
 		"/api/artists":      {"get", "post"},
 		"/api/artists/{id}": {"get", "put"},
 	} {
