@@ -12,6 +12,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/artists"
 	"hms/internal/auth"
+	"hms/internal/music"
 	"hms/internal/users"
 )
 
@@ -49,7 +50,7 @@ func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
 }
 
 func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
-	mux := newRouter(auth.NewHandler(nil, nil), users.NewHandler(nil), artists.NewHandler(nil))
+	mux := newRouter(auth.NewHandler(nil, nil), users.NewHandler(nil), artists.NewHandler(nil), music.NewHandler(nil))
 	response := httptest.NewRecorder()
 
 	mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/openapi-3.0.json", nil))
@@ -81,6 +82,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/users/{id}":   {"get", "put"},
 		"/api/artists":      {"get", "post"},
 		"/api/artists/{id}": {"get", "put"},
+		"/api/music":        {"get", "post"},
+		"/api/music/{id}":   {"get", "put", "delete"},
 	} {
 		for _, method := range methods {
 			if _, ok := spec.Paths[path][method]; !ok {
