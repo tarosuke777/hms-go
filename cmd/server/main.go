@@ -19,7 +19,9 @@ import (
 	"hms/internal/auth"
 	"hms/internal/authors"
 	"hms/internal/books"
+	"hms/internal/casts"
 	"hms/internal/docs"
+	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/trainingmenus"
 	"hms/internal/trainings"
@@ -70,6 +72,10 @@ func run() error {
 	userHandler := users.NewHandler(users.NewService(userRepository))
 	artistRepository := artists.NewSQLRepository(db)
 	artistHandler := artists.NewHandler(artists.NewService(artistRepository))
+	castRepository := casts.NewSQLRepository(db)
+	castHandler := casts.NewHandler(casts.NewService(castRepository))
+	movieRepository := movies.NewSQLRepository(db)
+	movieHandler := movies.NewHandler(movies.NewService(movieRepository))
 	musicRepository := music.NewSQLRepository(db)
 	musicHandler := music.NewHandler(music.NewService(musicRepository))
 	authorRepository := authors.NewSQLRepository(db)
@@ -86,6 +92,9 @@ func run() error {
 		Handler: issuer.RequireAuthenticated(authUsers,
 			"/api/artists",
 			"/api/music",
+			"/api/casts",
+			"/api/movies",
+			"/api/movie-genres",
 			"/api/authors",
 			"/api/books",
 			"/api/training-menus",
@@ -95,6 +104,8 @@ func run() error {
 			auth.NewHandler(authenticator, issuer),
 			userHandler,
 			artistHandler,
+			castHandler,
+			movieHandler,
 			musicHandler,
 			authorHandler,
 			bookHandler,
@@ -114,6 +125,8 @@ func newRouter(
 	authHandler *auth.Handler,
 	userHandler *users.Handler,
 	artistHandler *artists.Handler,
+	castHandler *casts.Handler,
+	movieHandler *movies.Handler,
 	musicHandler *music.Handler,
 	authorHandler *authors.Handler,
 	bookHandler *books.Handler,
@@ -135,6 +148,9 @@ func newRouter(
 	auth.RegisterRoutes(api, authHandler)
 	users.RegisterRoutes(api, userHandler)
 	artists.RegisterRoutes(api, artistHandler)
+	casts.RegisterRoutes(api, castHandler)
+	movies.RegisterRoutes(api, movieHandler)
+	movies.RegisterGenreRoutes(api)
 	music.RegisterRoutes(api, musicHandler)
 	authors.RegisterRoutes(api, authorHandler)
 	books.RegisterRoutes(api, bookHandler)

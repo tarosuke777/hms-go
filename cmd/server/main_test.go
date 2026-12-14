@@ -14,6 +14,8 @@ import (
 	"hms/internal/auth"
 	"hms/internal/authors"
 	"hms/internal/books"
+	"hms/internal/casts"
+	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/trainingmenus"
 	"hms/internal/trainings"
@@ -58,6 +60,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		auth.NewHandler(nil, nil),
 		users.NewHandler(nil),
 		artists.NewHandler(nil),
+		casts.NewHandler(nil),
+		movies.NewHandler(nil),
 		music.NewHandler(nil),
 		authors.NewHandler(nil),
 		books.NewHandler(nil),
@@ -95,6 +99,11 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/users/{id}":          {"get", "put"},
 		"/api/artists":             {"get", "post"},
 		"/api/artists/{id}":        {"get", "put", "delete"},
+		"/api/casts":               {"get", "post"},
+		"/api/casts/{id}":          {"get", "put", "delete"},
+		"/api/movies":              {"get", "post"},
+		"/api/movies/{id}":         {"get", "put", "delete"},
+		"/api/movie-genres":        {"get"},
 		"/api/music":               {"get", "post"},
 		"/api/music/{id}":          {"get", "put", "delete"},
 		"/api/authors":             {"get", "post"},
