@@ -18,6 +18,17 @@ Access and refresh JWTs use the configured shared secret.
 | `POST` | `/api/artists` | Register an artist for the authenticated user |
 | `PUT` | `/api/artists/{id}` | Update an artist owned by the authenticated user |
 | `DELETE` | `/api/artists/{id}` | Delete an artist owned by the authenticated user |
+| `GET` | `/api/casts` | List the authenticated user's casts |
+| `GET` | `/api/casts/{id}` | Get a cast owned by the authenticated user |
+| `POST` | `/api/casts` | Register a cast for the authenticated user |
+| `PUT` | `/api/casts/{id}` | Update a cast owned by the authenticated user |
+| `DELETE` | `/api/casts/{id}` | Delete a cast owned by the authenticated user |
+| `GET` | `/api/movies` | List the authenticated user's movies with optional filters |
+| `GET` | `/api/movies/{id}` | Get a movie owned by the authenticated user |
+| `POST` | `/api/movies` | Register a movie for the authenticated user |
+| `PUT` | `/api/movies/{id}` | Update a movie owned by the authenticated user |
+| `DELETE` | `/api/movies/{id}` | Delete a movie owned by the authenticated user |
+| `GET` | `/api/movie-genres` | List movie genre codes and labels |
 | `GET` | `/api/authors` | List the authenticated user's authors |
 | `GET` | `/api/authors/{id}` | Get an author owned by the authenticated user |
 | `POST` | `/api/authors` | Register an author for the authenticated user |
@@ -92,6 +103,15 @@ user's ID. `GET /api/music` accepts an optional `artistId` query parameter to
 filter by associated artist. Create and update requests accept `name`, optional
 `artistId`, and optional `link`; updates also require the current `version`.
 The API controls audit IDs and returns the associated artist ID.
+
+Cast requests require a valid access token and are scoped to the authenticated
+user. Create and update requests accept `name` and optional `link`; updates
+also require the current `version`. Movie requests follow the same ownership
+and version rules, accept an optional `castId`, `link`, and `note`, and require
+a genre code (`1` for REAL, `2` for ANIME, or `99` for OTHER). `GET /api/movies`
+accepts optional `castId`, `genre`, and `isAdult` filters. A movie can only
+reference a cast owned by the authenticated user. `GET /api/movie-genres`
+returns the available genre codes and Japanese labels.
 
 ## Run locally
 
