@@ -21,6 +21,7 @@ import (
 	"hms/internal/books"
 	"hms/internal/casts"
 	"hms/internal/docs"
+	"hms/internal/gamevideos"
 	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/trainingmenus"
@@ -76,6 +77,14 @@ func run() error {
 	castHandler := casts.NewHandler(casts.NewService(castRepository))
 	movieRepository := movies.NewSQLRepository(db)
 	movieHandler := movies.NewHandler(movies.NewService(movieRepository))
+	gameVideoService, err := gamevideos.NewService(
+		gamevideos.NewSQLRepository(db),
+		gamevideos.ConfigFromEnv(),
+	)
+	if err != nil {
+		return err
+	}
+	gameVideoHandler := gamevideos.NewHandler(gameVideoService)
 	musicRepository := music.NewSQLRepository(db)
 	musicHandler := music.NewHandler(music.NewService(musicRepository))
 	authorRepository := authors.NewSQLRepository(db)
@@ -95,6 +104,7 @@ func run() error {
 			"/api/casts",
 			"/api/movies",
 			"/api/movie-genres",
+			"/api/game-videos",
 			"/api/authors",
 			"/api/books",
 			"/api/training-menus",
@@ -106,6 +116,7 @@ func run() error {
 			artistHandler,
 			castHandler,
 			movieHandler,
+			gameVideoHandler,
 			musicHandler,
 			authorHandler,
 			bookHandler,
@@ -127,6 +138,7 @@ func newRouter(
 	artistHandler *artists.Handler,
 	castHandler *casts.Handler,
 	movieHandler *movies.Handler,
+	gameVideoHandler *gamevideos.Handler,
 	musicHandler *music.Handler,
 	authorHandler *authors.Handler,
 	bookHandler *books.Handler,
@@ -151,6 +163,7 @@ func newRouter(
 	casts.RegisterRoutes(api, castHandler)
 	movies.RegisterRoutes(api, movieHandler)
 	movies.RegisterGenreRoutes(api)
+	gamevideos.RegisterRoutes(api, gameVideoHandler)
 	music.RegisterRoutes(api, musicHandler)
 	authors.RegisterRoutes(api, authorHandler)
 	books.RegisterRoutes(api, bookHandler)
