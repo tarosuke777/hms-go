@@ -29,6 +29,12 @@ Access and refresh JWTs use the configured shared secret.
 | `PUT` | `/api/movies/{id}` | Update a movie owned by the authenticated user |
 | `DELETE` | `/api/movies/{id}` | Delete a movie owned by the authenticated user |
 | `GET` | `/api/movie-genres` | List movie genre codes and labels |
+| `GET` | `/api/game-videos` | List game videos with filters and pagination |
+| `GET` | `/api/game-videos/{id}` | Get a game video and its file URL |
+| `GET` | `/api/game-videos/titles` | List distinct game video titles |
+| `GET` | `/api/game-videos/names` | List distinct game video names, optionally filtered by title |
+| `GET` | `/api/game-videos/map` | Map game video IDs to titles |
+| `GET` | `/api/game-videos/target-map` | Map game video IDs to display labels |
 | `GET` | `/api/authors` | List the authenticated user's authors |
 | `GET` | `/api/authors/{id}` | Get an author owned by the authenticated user |
 | `POST` | `/api/authors` | Register an author for the authenticated user |
@@ -112,6 +118,15 @@ a genre code (`1` for REAL, `2` for ANIME, or `99` for OTHER). `GET /api/movies`
 accepts optional `castId`, `genre`, and `isAdult` filters. A movie can only
 reference a cast owned by the authenticated user. `GET /api/movie-genres`
 returns the available genre codes and Japanese labels.
+
+Game video endpoints require a valid access token and read from the
+`v_game_videos` database view. The list supports exact `title` and `name`
+filters and zero-based `page`/`size` pagination (defaults: page 0, size 10;
+maximum size: 100). Each video response includes `videoUrl`, composed from
+`fileName` and the file-server settings rather than read from the database.
+Set `GAME_VIDEO_FILE_SERVER_BASE_URL` and `GAME_VIDEO_VIDEOS_PATH` to override
+the defaults from the Spring configuration. Titles, names, title maps, and
+target-label maps are also available through their respective endpoints.
 
 ## Run locally
 

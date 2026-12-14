@@ -15,6 +15,7 @@ import (
 	"hms/internal/authors"
 	"hms/internal/books"
 	"hms/internal/casts"
+	"hms/internal/gamevideos"
 	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/trainingmenus"
@@ -62,6 +63,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		artists.NewHandler(nil),
 		casts.NewHandler(nil),
 		movies.NewHandler(nil),
+		gamevideos.NewHandler(nil),
 		music.NewHandler(nil),
 		authors.NewHandler(nil),
 		books.NewHandler(nil),
@@ -95,26 +97,32 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		t.Fatal("generated spec is missing GET /healthz")
 	}
 	for path, methods := range map[string][]string{
-		"/api/users":               {"get", "post"},
-		"/api/users/{id}":          {"get", "put"},
-		"/api/artists":             {"get", "post"},
-		"/api/artists/{id}":        {"get", "put", "delete"},
-		"/api/casts":               {"get", "post"},
-		"/api/casts/{id}":          {"get", "put", "delete"},
-		"/api/movies":              {"get", "post"},
-		"/api/movies/{id}":         {"get", "put", "delete"},
-		"/api/movie-genres":        {"get"},
-		"/api/music":               {"get", "post"},
-		"/api/music/{id}":          {"get", "put", "delete"},
-		"/api/authors":             {"get", "post"},
-		"/api/authors/{id}":        {"get", "put", "delete"},
-		"/api/books":               {"get", "post"},
-		"/api/books/{id}":          {"get", "put", "delete"},
-		"/api/training-menus":      {"get", "post"},
-		"/api/training-menus/{id}": {"get", "put", "delete"},
-		"/api/trainings":           {"get", "post"},
-		"/api/trainings/{id}":      {"get", "put", "delete"},
-		"/api/target-areas":        {"get"},
+		"/api/users":                  {"get", "post"},
+		"/api/users/{id}":             {"get", "put"},
+		"/api/artists":                {"get", "post"},
+		"/api/artists/{id}":           {"get", "put", "delete"},
+		"/api/casts":                  {"get", "post"},
+		"/api/casts/{id}":             {"get", "put", "delete"},
+		"/api/movies":                 {"get", "post"},
+		"/api/movies/{id}":            {"get", "put", "delete"},
+		"/api/movie-genres":           {"get"},
+		"/api/game-videos":            {"get"},
+		"/api/game-videos/titles":     {"get"},
+		"/api/game-videos/names":      {"get"},
+		"/api/game-videos/map":        {"get"},
+		"/api/game-videos/target-map": {"get"},
+		"/api/game-videos/{id}":       {"get"},
+		"/api/music":                  {"get", "post"},
+		"/api/music/{id}":             {"get", "put", "delete"},
+		"/api/authors":                {"get", "post"},
+		"/api/authors/{id}":           {"get", "put", "delete"},
+		"/api/books":                  {"get", "post"},
+		"/api/books/{id}":             {"get", "put", "delete"},
+		"/api/training-menus":         {"get", "post"},
+		"/api/training-menus/{id}":    {"get", "put", "delete"},
+		"/api/trainings":              {"get", "post"},
+		"/api/trainings/{id}":         {"get", "put", "delete"},
+		"/api/target-areas":           {"get"},
 	} {
 		for _, method := range methods {
 			if _, ok := spec.Paths[path][method]; !ok {
