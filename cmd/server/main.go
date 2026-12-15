@@ -15,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 	"github.com/go-sql-driver/mysql"
+	"hms/internal/activitylogs"
 	"hms/internal/artists"
 	"hms/internal/auth"
 	"hms/internal/authors"
@@ -95,6 +96,8 @@ func run() error {
 	trainingMenuHandler := trainingmenus.NewHandler(trainingmenus.NewService(trainingMenuRepository))
 	trainingRepository := trainings.NewSQLRepository(db)
 	trainingHandler := trainings.NewHandler(trainings.NewService(trainingRepository))
+	activityLogRepository := activitylogs.NewSQLRepository(db)
+	activityLogHandler := activitylogs.NewHandler(activitylogs.NewService(activityLogRepository, activityLogRepository))
 
 	server := &http.Server{
 		Addr: ":8080",
@@ -110,6 +113,8 @@ func run() error {
 			"/api/training-menus",
 			"/api/trainings",
 			"/api/target-areas",
+			"/api/activity-logs",
+			"/api/activity-log-target-types",
 		)(issuer.RequireAdmin(authUsers)(newRouter(
 			auth.NewHandler(authenticator, issuer),
 			userHandler,
@@ -122,6 +127,7 @@ func run() error {
 			bookHandler,
 			trainingMenuHandler,
 			trainingHandler,
+			activityLogHandler,
 		))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -144,6 +150,7 @@ func newRouter(
 	bookHandler *books.Handler,
 	trainingMenuHandler *trainingmenus.Handler,
 	trainingHandler *trainings.Handler,
+	activityLogHandlers ...*activitylogs.Handler,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
@@ -169,6 +176,9 @@ func newRouter(
 	books.RegisterRoutes(api, bookHandler)
 	trainingmenus.RegisterRoutes(api, trainingMenuHandler)
 	trainings.RegisterRoutes(api, trainingHandler)
+	if len(activityLogHandlers) > 0 {
+		activitylogs.RegisterRoutes(api, activityLogHandlers[0])
+	}
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
 		Method:        http.MethodGet,

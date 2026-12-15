@@ -56,6 +56,12 @@ Access and refresh JWTs use the configured shared secret.
 | `PUT` | `/api/trainings/{id}` | Update a training record |
 | `DELETE` | `/api/trainings/{id}` | Delete a training record |
 | `GET` | `/api/target-areas` | List target area IDs and labels |
+| `GET` | `/api/activity-logs` | List the authenticated user's activity logs |
+| `GET` | `/api/activity-logs/{id}` | Get an activity log owned by the authenticated user |
+| `POST` | `/api/activity-logs` | Create an activity log |
+| `PUT` | `/api/activity-logs/{id}` | Update an activity log |
+| `DELETE` | `/api/activity-logs/{id}` | Delete an activity log |
+| `GET` | `/api/activity-log-target-types` | List activity log target types |
 | `GET` | `/api/music` | List the authenticated user's music |
 | `GET` | `/api/music/{id}` | Get music owned by the authenticated user |
 | `POST` | `/api/music` | Register music for the authenticated user |
@@ -103,6 +109,12 @@ to the authenticated user. Training dates use `YYYY-MM-DD`; training records
 may include `trainingMenuId`, `weight`, `reps`, and `sets`. Training-menu
 `targetAreaId` values come from `GET /api/target-areas`. Updates require the
 current `version`.
+
+Activity-log requests require a valid access token and are scoped to the
+authenticated user. Dates use `YYYY-MM-DD`. `targetType` accepts `BOOK`,
+`VIDEO`, or `GAME_VIDEO`; `targetId` must refer to an owned book/movie or an
+existing game video. Legacy `MOVIE` values are normalized to `VIDEO`. Updates
+require the current `version`.
 
 Music requests require a valid access token and are scoped to the authenticated
 user's ID. `GET /api/music` accepts an optional `artistId` query parameter to
