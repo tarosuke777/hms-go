@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
+	"hms/internal/activitylogs"
 	"hms/internal/artists"
 	"hms/internal/auth"
 	"hms/internal/authors"
@@ -69,6 +70,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		books.NewHandler(nil),
 		trainingmenus.NewHandler(nil),
 		trainings.NewHandler(nil),
+		activitylogs.NewHandler(nil),
 	)
 	response := httptest.NewRecorder()
 
@@ -97,32 +99,35 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		t.Fatal("generated spec is missing GET /healthz")
 	}
 	for path, methods := range map[string][]string{
-		"/api/users":                  {"get", "post"},
-		"/api/users/{id}":             {"get", "put"},
-		"/api/artists":                {"get", "post"},
-		"/api/artists/{id}":           {"get", "put", "delete"},
-		"/api/casts":                  {"get", "post"},
-		"/api/casts/{id}":             {"get", "put", "delete"},
-		"/api/movies":                 {"get", "post"},
-		"/api/movies/{id}":            {"get", "put", "delete"},
-		"/api/movie-genres":           {"get"},
-		"/api/game-videos":            {"get"},
-		"/api/game-videos/titles":     {"get"},
-		"/api/game-videos/names":      {"get"},
-		"/api/game-videos/map":        {"get"},
-		"/api/game-videos/target-map": {"get"},
-		"/api/game-videos/{id}":       {"get"},
-		"/api/music":                  {"get", "post"},
-		"/api/music/{id}":             {"get", "put", "delete"},
-		"/api/authors":                {"get", "post"},
-		"/api/authors/{id}":           {"get", "put", "delete"},
-		"/api/books":                  {"get", "post"},
-		"/api/books/{id}":             {"get", "put", "delete"},
-		"/api/training-menus":         {"get", "post"},
-		"/api/training-menus/{id}":    {"get", "put", "delete"},
-		"/api/trainings":              {"get", "post"},
-		"/api/trainings/{id}":         {"get", "put", "delete"},
-		"/api/target-areas":           {"get"},
+		"/api/users":                     {"get", "post"},
+		"/api/users/{id}":                {"get", "put"},
+		"/api/artists":                   {"get", "post"},
+		"/api/artists/{id}":              {"get", "put", "delete"},
+		"/api/casts":                     {"get", "post"},
+		"/api/casts/{id}":                {"get", "put", "delete"},
+		"/api/movies":                    {"get", "post"},
+		"/api/movies/{id}":               {"get", "put", "delete"},
+		"/api/movie-genres":              {"get"},
+		"/api/game-videos":               {"get"},
+		"/api/game-videos/titles":        {"get"},
+		"/api/game-videos/names":         {"get"},
+		"/api/game-videos/map":           {"get"},
+		"/api/game-videos/target-map":    {"get"},
+		"/api/game-videos/{id}":          {"get"},
+		"/api/music":                     {"get", "post"},
+		"/api/music/{id}":                {"get", "put", "delete"},
+		"/api/authors":                   {"get", "post"},
+		"/api/authors/{id}":              {"get", "put", "delete"},
+		"/api/books":                     {"get", "post"},
+		"/api/books/{id}":                {"get", "put", "delete"},
+		"/api/training-menus":            {"get", "post"},
+		"/api/training-menus/{id}":       {"get", "put", "delete"},
+		"/api/trainings":                 {"get", "post"},
+		"/api/trainings/{id}":            {"get", "put", "delete"},
+		"/api/target-areas":              {"get"},
+		"/api/activity-logs":             {"get", "post"},
+		"/api/activity-logs/{id}":        {"get", "put", "delete"},
+		"/api/activity-log-target-types": {"get"},
 	} {
 		for _, method := range methods {
 			if _, ok := spec.Paths[path][method]; !ok {
