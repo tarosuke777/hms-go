@@ -130,6 +130,16 @@ func TestTaskAPIsAreAuthenticatedAndScopedToCurrentUser(t *testing.T) {
 	if invalidFilterResponse.Code != http.StatusBadRequest {
 		t.Fatalf("invalid status filter = %d, want %d", invalidFilterResponse.Code, http.StatusBadRequest)
 	}
+	invalidCategoryResponse := performTaskRequest(handler, token, http.MethodPost, "/api/tasks",
+		`{"status":1,"category":99}`)
+	if invalidCategoryResponse.Code != http.StatusBadRequest {
+		t.Fatalf("invalid category status = %d, want %d", invalidCategoryResponse.Code, http.StatusBadRequest)
+	}
+	invalidPriorityResponse := performTaskRequest(handler, token, http.MethodPost, "/api/tasks",
+		`{"status":1,"category":1,"importance":99}`)
+	if invalidPriorityResponse.Code != http.StatusBadRequest {
+		t.Fatalf("invalid priority status = %d, want %d", invalidPriorityResponse.Code, http.StatusBadRequest)
+	}
 	foreignResponse := performTaskRequest(handler, token, http.MethodGet, "/api/tasks/3", "")
 	if foreignResponse.Code != http.StatusNotFound {
 		t.Fatalf("foreign task status = %d, want %d", foreignResponse.Code, http.StatusNotFound)
