@@ -20,6 +20,7 @@ import (
 	"hms/internal/gamevideos"
 	"hms/internal/movies"
 	"hms/internal/music"
+	"hms/internal/tasks"
 	"hms/internal/trainingmenus"
 	"hms/internal/trainings"
 	"hms/internal/users"
@@ -72,6 +73,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		books.NewHandler(nil),
 		trainingmenus.NewHandler(nil),
 		trainings.NewHandler(nil),
+		tasks.NewHandler(nil),
 		activitylogs.NewHandler(nil),
 	)
 	response := httptest.NewRecorder()
@@ -128,6 +130,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/training-menus/{id}":       {"get", "put", "delete"},
 		"/api/trainings":                 {"get", "post"},
 		"/api/trainings/{id}":            {"get", "put", "delete"},
+		"/api/tasks":                     {"get", "post"},
+		"/api/tasks/{id}":                {"get", "put", "delete"},
 		"/api/target-areas":              {"get"},
 		"/api/activity-logs":             {"get", "post"},
 		"/api/activity-logs/{id}":        {"get", "put", "delete"},

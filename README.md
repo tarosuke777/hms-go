@@ -55,6 +55,11 @@ Access and refresh JWTs use the configured shared secret.
 | `POST` | `/api/trainings` | Record a training |
 | `PUT` | `/api/trainings/{id}` | Update a training record |
 | `DELETE` | `/api/trainings/{id}` | Delete a training record |
+| `GET` | `/api/tasks` | List the authenticated user's tasks |
+| `GET` | `/api/tasks/{id}` | Get a task owned by the authenticated user |
+| `POST` | `/api/tasks` | Create a task |
+| `PUT` | `/api/tasks/{id}` | Update a task |
+| `DELETE` | `/api/tasks/{id}` | Delete a task |
 | `GET` | `/api/target-areas` | List target area IDs and labels |
 | `GET` | `/api/activity-logs` | List the authenticated user's activity logs |
 | `GET` | `/api/activity-logs/{id}` | Get an activity log owned by the authenticated user |
@@ -109,6 +114,12 @@ to the authenticated user. Training dates use `YYYY-MM-DD`; training records
 may include `trainingMenuId`, `weight`, `reps`, and `sets`. Training-menu
 `targetAreaId` values come from `GET /api/target-areas`. Updates require the
 current `version`.
+
+Task requests require a valid access token and are scoped to the authenticated
+user. Status codes are `1` (TODO), `2` (COMPLETED), and `3` (CANCELLED);
+category codes are `1` (IMMEDIATE) and `2` (BACKLOG); importance and urgency
+codes are `1` (HIGH) and `2` (LOW). `GET /api/tasks` accepts optional `status`
+and `category` filters. Updates require the current `version`.
 
 Activity-log requests require a valid access token and are scoped to the
 authenticated user. Dates use `YYYY-MM-DD`. `targetType` accepts `BOOK`,

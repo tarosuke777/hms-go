@@ -26,6 +26,7 @@ import (
 	"hms/internal/gamevideos"
 	"hms/internal/movies"
 	"hms/internal/music"
+	"hms/internal/tasks"
 	"hms/internal/trainingmenus"
 	"hms/internal/trainings"
 	"hms/internal/users"
@@ -99,6 +100,8 @@ func run() error {
 	trainingMenuHandler := trainingmenus.NewHandler(trainingmenus.NewService(trainingMenuRepository))
 	trainingRepository := trainings.NewSQLRepository(db)
 	trainingHandler := trainings.NewHandler(trainings.NewService(trainingRepository))
+	taskRepository := tasks.NewSQLRepository(db)
+	taskHandler := tasks.NewHandler(tasks.NewService(taskRepository))
 	activityLogRepository := activitylogs.NewSQLRepository(db)
 	activityLogHandler := activitylogs.NewHandler(activitylogs.NewService(activityLogRepository, activityLogRepository))
 
@@ -116,6 +119,7 @@ func run() error {
 			"/api/books",
 			"/api/training-menus",
 			"/api/trainings",
+			"/api/tasks",
 			"/api/target-areas",
 			"/api/activity-logs",
 			"/api/activity-log-target-types",
@@ -132,6 +136,7 @@ func run() error {
 			bookHandler,
 			trainingMenuHandler,
 			trainingHandler,
+			taskHandler,
 			activityLogHandler,
 		))),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -156,6 +161,7 @@ func newRouter(
 	bookHandler *books.Handler,
 	trainingMenuHandler *trainingmenus.Handler,
 	trainingHandler *trainings.Handler,
+	taskHandler *tasks.Handler,
 	activityLogHandlers ...*activitylogs.Handler,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
@@ -183,6 +189,7 @@ func newRouter(
 	books.RegisterRoutes(api, bookHandler)
 	trainingmenus.RegisterRoutes(api, trainingMenuHandler)
 	trainings.RegisterRoutes(api, trainingHandler)
+	tasks.RegisterRoutes(api, taskHandler)
 	if len(activityLogHandlers) > 0 {
 		activitylogs.RegisterRoutes(api, activityLogHandlers[0])
 	}
