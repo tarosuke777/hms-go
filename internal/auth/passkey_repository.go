@@ -46,7 +46,7 @@ func NewSQLPasskeyRepository(db *sql.DB) *SQLPasskeyRepository {
 
 func (r *SQLPasskeyRepository) ListCredentials(ctx context.Context, userID int) ([]PasskeyRecord, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT user_id, credential_id, public_key, `+"`count`"+`, label, attestation_object
+		SELECT user_id, credential_id, public_key, `+"`count`"+`, COALESCE(label, ''), attestation_object
 		FROM webauthn_credentials
 		WHERE user_id = ?
 		ORDER BY id`, userID)
@@ -89,7 +89,7 @@ func (r *SQLPasskeyRepository) FindCredential(ctx context.Context, credentialID 
 	var publicKey, attestationObject []byte
 	var count int64
 	err := r.db.QueryRowContext(ctx, `
-		SELECT user_id, credential_id, public_key, `+"`count`"+`, label, attestation_object
+		SELECT user_id, credential_id, public_key, `+"`count`"+`, COALESCE(label, ''), attestation_object
 		FROM webauthn_credentials
 		WHERE BINARY credential_id = BINARY ?`, base64.RawURLEncoding.EncodeToString(credentialID)).Scan(
 		&record.UserID,
