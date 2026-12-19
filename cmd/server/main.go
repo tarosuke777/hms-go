@@ -55,6 +55,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	webAuthnConfig, allowedOrigins, err := auth.WebAuthnConfigFromEnv()
+	if err != nil {
+		return err
+	}
 
 	db, err := sql.Open("mysql", dsn)
 	if err != nil {
@@ -72,6 +76,15 @@ func run() error {
 
 	authUsers := auth.NewSQLUserRepository(db)
 	authenticator := auth.NewDatabaseAuthenticator(authUsers)
+	passkeyHandler, err := auth.NewPasskeyHandler(
+		authUsers,
+		auth.NewSQLPasskeyRepository(db),
+		issuer,
+		webAuthnConfig,
+	)
+	if err != nil {
+		return err
+	}
 	userRepository := users.NewSQLRepository(db)
 	userHandler := users.NewHandler(users.NewService(userRepository))
 	artistRepository := artists.NewSQLRepository(db)
@@ -107,7 +120,7 @@ func run() error {
 
 	server := &http.Server{
 		Addr: ":8080",
-		Handler: issuer.RequireAuthenticated(authUsers,
+		Handler: auth.CORS(allowedOrigins)(issuer.RequireAuthenticated(authUsers,
 			"/api/artists",
 			"/api/music",
 			"/api/casts",
@@ -123,8 +136,11 @@ func run() error {
 			"/api/target-areas",
 			"/api/activity-logs",
 			"/api/activity-log-target-types",
+			"/api/auth/passkeys/registration",
+			"/api/auth/passkeys/credentials",
 		)(issuer.RequireAdmin(authUsers)(newRouter(
 			auth.NewHandler(authenticator, issuer),
+			passkeyHandler,
 			userHandler,
 			artistHandler,
 			castHandler,
@@ -138,7 +154,7 @@ func run() error {
 			trainingHandler,
 			taskHandler,
 			activityLogHandler,
-		))),
+		)))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("HTTP server listening on %s", server.Addr)
@@ -150,6 +166,7 @@ func run() error {
 
 func newRouter(
 	authHandler *auth.Handler,
+	passkeyHandler *auth.PasskeyHandler,
 	userHandler *users.Handler,
 	artistHandler *artists.Handler,
 	castHandler *casts.Handler,
@@ -177,6 +194,7 @@ func newRouter(
 	api := humago.New(mux, config)
 
 	auth.RegisterRoutes(api, authHandler)
+	auth.RegisterPasskeyRoutes(api, passkeyHandler)
 	users.RegisterRoutes(api, userHandler)
 	artists.RegisterRoutes(api, artistHandler)
 	casts.RegisterRoutes(api, castHandler)

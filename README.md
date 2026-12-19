@@ -9,6 +9,12 @@ Access and refresh JWTs use the configured shared secret.
 | Method | Path | Description |
 | --- | --- | --- |
 | `POST` | `/api/auth/login` | Authenticate and return access and refresh tokens |
+| `POST` | `/api/auth/passkeys/registration/options` | Start passkey registration (access token required) |
+| `POST` | `/api/auth/passkeys/registration/verify` | Verify and save a passkey (access token required) |
+| `GET` | `/api/auth/passkeys/credentials` | List the authenticated user's passkeys |
+| `DELETE` | `/api/auth/passkeys/credentials/{credentialId}` | Delete one of the authenticated user's passkeys |
+| `POST` | `/api/auth/passkeys/authentication/options` | Start discoverable passkey authentication |
+| `POST` | `/api/auth/passkeys/authentication/verify` | Verify a passkey and return access and refresh tokens |
 | `GET` | `/api/users` | List users (administrators only) |
 | `GET` | `/api/users/{id}` | Get a user (administrators only) |
 | `POST` | `/api/users` | Register a user (administrators only) |
@@ -83,6 +89,47 @@ curl -X POST http://localhost:8080/api/auth/login \
   -H 'Content-Type: application/json' \
   -d '{"username":"user","password":"YOUR_PASSWORD"}'
 ```
+
+Passkey registration requires the access token from login. The options response
+contains a `sessionId` and `publicKey` options object; send both that session ID
+and `credential.toJSON()` to the verify endpoint. Authentication uses the same
+two-step pattern, but does not require a username. A successful verification
+returns the same JWT response shape as password login. Ceremony sessions are
+stored server-side, expire, and can only be consumed once.
+
+Registration verification expects
+`{"sessionId":"...","credential":credential.toJSON(),"label":"Laptop"}`;
+authentication verification expects
+`{"sessionId":"...","credential":credential.toJSON()}`.
+
+The browser can pass the returned options to
+`PublicKeyCredential.parseCreationOptionsFromJSON()` or
+`PublicKeyCredential.parseRequestOptionsFromJSON()`, and send the resulting
+credential's `toJSON()` output as the `credential` field. Registration and
+credential management endpoints require `Authorization: Bearer <access-token>`.
+
+The credential repository uses the existing `webauthn_credentials` table from
+Spring's `WebAuthnCredentialEntity` (`user_id`, `credential_id`, `public_key`,
+`count`, `label`, and `attestation_object`). It does not create or require a
+second credential table. The entity has no ceremony-session storage, so the API
+expects a separately provisioned `webauthn_sessions` table for short-lived,
+single-use challenges. It must provide `session_id_hash` (32-byte primary key),
+nullable `user_id`, `ceremony_type`, JSON `session_data`, and `expires_at`, with
+an index on `expires_at`. The API does not include a migration for this table.
+
+Set the relying-party configuration for the browser-facing Next.js origin:
+
+```sh
+WEBAUTHN_RP_ID=localhost
+WEBAUTHN_RP_NAME=HMS
+WEBAUTHN_ALLOWED_ORIGINS=http://localhost:3000
+```
+
+`WEBAUTHN_RP_ID` is the domain only (no scheme or port); allowed origins are
+comma-separated full origins and are also used for API CORS. Use HTTPS and the
+production domain outside local development. If all three variables are unset,
+passkey endpoints remain registered but return `503`; partial configuration
+prevents the API from starting.
 
 Tokens expire after 24 hours (access) and 30 days (refresh). Set `JWT_SECRET`
 to the same value as the Spring application when the services need to validate
