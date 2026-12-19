@@ -14,9 +14,9 @@ services:
       MYSQL_USER: hms
       MYSQL_PASSWORD_FILE: /run/secrets/mysql_user_password
       JWT_SECRET_FILE: /run/secrets/jwt_secret
-      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-}
-      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-}
-      WEBAUTHN_ALLOWED_ORIGINS: ${WEBAUTHN_ALLOWED_ORIGINS:-}
+      WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:-sp.hms.home.arpa}
+      WEBAUTHN_RP_NAME: ${WEBAUTHN_RP_NAME:-HMS}
+      WEBAUTHN_ALLOWED_ORIGINS: ${WEBAUTHN_ALLOWED_ORIGINS:-https://sp.hms.home.arpa}
     secrets:
       - mysql_user_password
       - jwt_secret
