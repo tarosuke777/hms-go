@@ -62,6 +62,7 @@ func TestDatabaseDSNReadsComposePasswordSecret(t *testing.T) {
 func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 	mux := newRouter(
 		auth.NewHandler(nil, nil),
+		nil,
 		users.NewHandler(nil),
 		artists.NewHandler(nil),
 		casts.NewHandler(nil),
@@ -103,6 +104,12 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		t.Fatal("generated spec is missing GET /healthz")
 	}
 	for path, methods := range map[string][]string{
+		"/api/auth/passkeys/registration/options":       {"post"},
+		"/api/auth/passkeys/registration/verify":        {"post"},
+		"/api/auth/passkeys/authentication/options":     {"post"},
+		"/api/auth/passkeys/authentication/verify":      {"post"},
+		"/api/auth/passkeys/credentials":                {"get"},
+		"/api/auth/passkeys/credentials/{credentialId}": {"delete"},
 		"/api/users":                     {"get", "post"},
 		"/api/users/{id}":                {"get", "put"},
 		"/api/artists":                   {"get", "post"},

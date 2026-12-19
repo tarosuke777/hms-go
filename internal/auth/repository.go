@@ -62,3 +62,18 @@ func (r *SQLUserRepository) FindPrincipalByName(ctx context.Context, name string
 	}
 	return principal, nil
 }
+
+func (r *SQLUserRepository) FindPrincipalByID(ctx context.Context, id int) (Principal, error) {
+	var principal Principal
+	err := r.db.QueryRowContext(ctx,
+		"SELECT id, name, role FROM `user` WHERE id = ? LIMIT 1",
+		id,
+	).Scan(&principal.ID, &principal.Username, &principal.Role)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Principal{}, ErrUserNotFound
+	}
+	if err != nil {
+		return Principal{}, fmt.Errorf("find principal by ID: %w", err)
+	}
+	return principal, nil
+}
