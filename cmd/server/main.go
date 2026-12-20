@@ -19,6 +19,7 @@ import (
 	"hms/internal/artists"
 	"hms/internal/auth"
 	"hms/internal/authors"
+	"hms/internal/bookreadinglogs"
 	"hms/internal/books"
 	"hms/internal/casts"
 	"hms/internal/companies"
@@ -109,6 +110,8 @@ func run() error {
 	companyHandler := companies.NewHandler(companies.NewService(companyRepository))
 	bookRepository := books.NewSQLRepository(db)
 	bookHandler := books.NewHandler(books.NewService(bookRepository))
+	bookReadingLogRepository := bookreadinglogs.NewSQLRepository(db)
+	bookReadingLogHandler := bookreadinglogs.NewHandler(bookreadinglogs.NewService(bookReadingLogRepository))
 	trainingMenuRepository := trainingmenus.NewSQLRepository(db)
 	trainingMenuHandler := trainingmenus.NewHandler(trainingmenus.NewService(trainingMenuRepository))
 	trainingRepository := trainings.NewSQLRepository(db)
@@ -130,6 +133,7 @@ func run() error {
 			"/api/authors",
 			"/api/companies",
 			"/api/books",
+			"/api/book-reading-logs",
 			"/api/training-menus",
 			"/api/trainings",
 			"/api/tasks",
@@ -150,6 +154,7 @@ func run() error {
 			authorHandler,
 			companyHandler,
 			bookHandler,
+			bookReadingLogHandler,
 			trainingMenuHandler,
 			trainingHandler,
 			taskHandler,
@@ -176,6 +181,7 @@ func newRouter(
 	authorHandler *authors.Handler,
 	companyHandler *companies.Handler,
 	bookHandler *books.Handler,
+	bookReadingLogHandler *bookreadinglogs.Handler,
 	trainingMenuHandler *trainingmenus.Handler,
 	trainingHandler *trainings.Handler,
 	taskHandler *tasks.Handler,
@@ -205,6 +211,7 @@ func newRouter(
 	authors.RegisterRoutes(api, authorHandler)
 	companies.RegisterRoutes(api, companyHandler)
 	books.RegisterRoutes(api, bookHandler)
+	bookreadinglogs.RegisterRoutes(api, bookReadingLogHandler)
 	trainingmenus.RegisterRoutes(api, trainingMenuHandler)
 	trainings.RegisterRoutes(api, trainingHandler)
 	tasks.RegisterRoutes(api, taskHandler)

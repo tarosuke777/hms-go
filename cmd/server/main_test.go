@@ -14,6 +14,7 @@ import (
 	"hms/internal/artists"
 	"hms/internal/auth"
 	"hms/internal/authors"
+	"hms/internal/bookreadinglogs"
 	"hms/internal/books"
 	"hms/internal/casts"
 	"hms/internal/companies"
@@ -72,6 +73,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		authors.NewHandler(nil),
 		companies.NewHandler(nil),
 		books.NewHandler(nil),
+		bookreadinglogs.NewHandler(nil),
 		trainingmenus.NewHandler(nil),
 		trainings.NewHandler(nil),
 		tasks.NewHandler(nil),
@@ -133,6 +135,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/companies/{id}":            {"get", "put", "delete"},
 		"/api/books":                     {"get", "post"},
 		"/api/books/{id}":                {"get", "put", "delete"},
+		"/api/book-reading-logs":         {"get", "post"},
+		"/api/book-reading-logs/{id}":    {"get", "put", "delete"},
 		"/api/training-menus":            {"get", "post"},
 		"/api/training-menus/{id}":       {"get", "put", "delete"},
 		"/api/trainings":                 {"get", "post"},
