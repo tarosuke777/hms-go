@@ -51,6 +51,11 @@ Access and refresh JWTs use the configured shared secret.
 | `POST` | `/api/books` | Register a book for the authenticated user |
 | `PUT` | `/api/books/{id}` | Update a book owned by the authenticated user |
 | `DELETE` | `/api/books/{id}` | Delete a book owned by the authenticated user |
+| `GET` | `/api/book-reading-logs` | List the authenticated user's book reading logs |
+| `GET` | `/api/book-reading-logs/{id}` | Get a book reading log owned by the authenticated user |
+| `POST` | `/api/book-reading-logs` | Create a book reading log |
+| `PUT` | `/api/book-reading-logs/{id}` | Update a book reading log |
+| `DELETE` | `/api/book-reading-logs/{id}` | Delete a book reading log |
 | `GET` | `/api/training-menus` | List the authenticated user's training menus |
 | `GET` | `/api/training-menus/{id}` | Get a training menu owned by the authenticated user |
 | `POST` | `/api/training-menus` | Create a training menu |
@@ -155,6 +160,12 @@ user. The list endpoint accepts optional `genre` (numeric code), `authorId`, and
 `4` (PHOTO_BOOK), and `99` (OTHER). Create and update requests accept `name`,
 `authorId`, `genre` as a code, `isAdult`, and optional `link` and `note`; updates
 also require the current `version`.
+
+Book-reading-log requests require a valid access token and are scoped to the
+authenticated user. `GET /api/book-reading-logs` accepts an optional `bookId`
+filter. Create and update requests accept `bookId`, `readDate` in `YYYY-MM-DD`
+format, and optional `memo`; the book must belong to the authenticated user.
+Updates require the current `version`.
 
 Training and training-menu requests require a valid access token and are scoped
 to the authenticated user. Training dates use `YYYY-MM-DD`; training records
