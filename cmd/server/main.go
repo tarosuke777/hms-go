@@ -24,6 +24,7 @@ import (
 	"hms/internal/casts"
 	"hms/internal/codinglogs"
 	"hms/internal/companies"
+	"hms/internal/diaries"
 	"hms/internal/docs"
 	"hms/internal/gamevideos"
 	"hms/internal/movies"
@@ -123,6 +124,7 @@ func run() error {
 	activityLogHandler := activitylogs.NewHandler(activitylogs.NewService(activityLogRepository, activityLogRepository))
 	codingLogRepository := codinglogs.NewSQLRepository(db)
 	codingLogHandler := codinglogs.NewHandler(codinglogs.NewService(codingLogRepository))
+	diaryHandler := diaries.NewHandler(diaries.NewService(diaries.NewSQLRepository(db)))
 
 	server := &http.Server{
 		Addr: ":8080",
@@ -144,6 +146,7 @@ func run() error {
 			"/api/activity-logs",
 			"/api/activity-log-target-types",
 			"/api/coding-logs",
+			"/api/diaries",
 			"/api/auth/passkeys/registration",
 			"/api/auth/passkeys/credentials",
 		)(issuer.RequireAdmin(authUsers)(newRouter(
@@ -163,6 +166,7 @@ func run() error {
 			trainingHandler,
 			taskHandler,
 			codingLogHandler,
+			diaryHandler,
 			activityLogHandler,
 		)))),
 		ReadHeaderTimeout: 5 * time.Second,
@@ -191,6 +195,7 @@ func newRouter(
 	trainingHandler *trainings.Handler,
 	taskHandler *tasks.Handler,
 	codingLogHandler *codinglogs.Handler,
+	diaryHandler *diaries.Handler,
 	activityLogHandlers ...*activitylogs.Handler,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
@@ -222,6 +227,7 @@ func newRouter(
 	trainings.RegisterRoutes(api, trainingHandler)
 	tasks.RegisterRoutes(api, taskHandler)
 	codinglogs.RegisterRoutes(api, codingLogHandler)
+	diaries.RegisterRoutes(api, diaryHandler)
 	if len(activityLogHandlers) > 0 {
 		activitylogs.RegisterRoutes(api, activityLogHandlers[0])
 	}
