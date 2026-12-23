@@ -78,6 +78,11 @@ Access and refresh JWTs use the configured shared secret.
 | `PUT` | `/api/activity-logs/{id}` | Update an activity log |
 | `DELETE` | `/api/activity-logs/{id}` | Delete an activity log |
 | `GET` | `/api/activity-log-target-types` | List activity log target types |
+| `GET` | `/api/coding-logs` | List the authenticated user's coding logs |
+| `GET` | `/api/coding-logs/{id}` | Get a coding log owned by the authenticated user |
+| `POST` | `/api/coding-logs` | Create a coding log |
+| `PUT` | `/api/coding-logs/{id}` | Update a coding log (current version required) |
+| `DELETE` | `/api/coding-logs/{id}` | Delete a coding log |
 | `GET` | `/api/music` | List the authenticated user's music |
 | `GET` | `/api/music/{id}` | Get music owned by the authenticated user |
 | `POST` | `/api/music` | Register music for the authenticated user |
