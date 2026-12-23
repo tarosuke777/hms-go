@@ -91,7 +91,7 @@ func (h *Handler) create(ctx context.Context, req *CreateInput) (*DiaryOutput, e
 	if err != nil {
 		return nil, err
 	}
-	d, err := convert(req.Body.DiaryBody)
+	d, err := convert(req.Body)
 	if err != nil {
 		return nil, diaryError(err)
 	}

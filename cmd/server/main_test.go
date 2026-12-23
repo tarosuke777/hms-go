@@ -19,6 +19,7 @@ import (
 	"hms/internal/casts"
 	"hms/internal/codinglogs"
 	"hms/internal/companies"
+	"hms/internal/diaries"
 	"hms/internal/gamevideos"
 	"hms/internal/movies"
 	"hms/internal/music"
@@ -79,6 +80,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		trainings.NewHandler(nil),
 		tasks.NewHandler(nil),
 		codinglogs.NewHandler(nil),
+		diaries.NewHandler(nil),
 		activitylogs.NewHandler(nil),
 	)
 	response := httptest.NewRecorder()
