@@ -18,7 +18,7 @@ type testRepository struct {
 	logs []CodingLog
 }
 
-func (r *testRepository) List(_ context.Context, ownerID int) ([]CodingLog, error) {
+func (r *testRepository) ListByOwner(_ context.Context, ownerID int) ([]CodingLog, error) {
 	result := make([]CodingLog, 0)
 	for _, log := range r.logs {
 		if log.CreatedBy == ownerID {
@@ -28,13 +28,13 @@ func (r *testRepository) List(_ context.Context, ownerID int) ([]CodingLog, erro
 	return result, nil
 }
 
-func (r *testRepository) Get(_ context.Context, id, ownerID int) (CodingLog, error) {
+func (r *testRepository) FindByIDAndOwner(_ context.Context, id, ownerID int) (CodingLog, error) {
 	for _, log := range r.logs {
 		if log.ID == id && log.CreatedBy == ownerID {
 			return log, nil
 		}
 	}
-	return CodingLog{}, ErrNotFound
+	return CodingLog{}, ErrCodingLogNotFound
 }
 
 func (r *testRepository) Create(_ context.Context, log CodingLog, ownerID int) (CodingLog, error) {
@@ -65,17 +65,17 @@ func (r *testRepository) Update(_ context.Context, log CodingLog, version, owner
 		*current = log
 		return log, nil
 	}
-	return CodingLog{}, ErrNotFound
+	return CodingLog{}, ErrCodingLogNotFound
 }
 
-func (r *testRepository) Delete(_ context.Context, id, ownerID int) error {
+func (r *testRepository) DeleteByIDAndOwner(_ context.Context, id, ownerID int) error {
 	for i, log := range r.logs {
 		if log.ID == id && log.CreatedBy == ownerID {
 			r.logs = append(r.logs[:i], r.logs[i+1:]...)
 			return nil
 		}
 	}
-	return ErrNotFound
+	return ErrCodingLogNotFound
 }
 
 type testPrincipalRepository struct{}

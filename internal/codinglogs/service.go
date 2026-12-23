@@ -7,70 +7,60 @@ import (
 	"unicode/utf8"
 )
 
-var (
-	ErrInvalid         = errors.New("invalid coding log")
-	ErrNotFound        = errors.New("coding log not found")
-	ErrVersionConflict = errors.New("coding log version conflict")
-)
+var ErrInvalidCodingLog = errors.New("invalid coding log")
 
-type CodingLog struct {
-	ID         int
-	ProblemURL string
-	SolvedDate time.Time
-	Memo       *string
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	CreatedBy  int
-	UpdatedBy  int
-	Version    int
+type Service struct {
+	repository Repository
 }
 
-type Service struct{ repo Repository }
-
-func NewService(repo Repository) *Service { return &Service{repo: repo} }
-func (s *Service) List(ctx context.Context, owner int) ([]CodingLog, error) {
-	if owner <= 0 {
-		return nil, ErrInvalid
+func NewService(repository Repository) *Service {
+	return &Service{repository: repository}
+}
+func (s *Service) List(ctx context.Context, ownerID int) ([]CodingLog, error) {
+	if ownerID <= 0 {
+		return nil, ErrInvalidCodingLog
 	}
-	return s.repo.List(ctx, owner)
+	return s.repository.ListByOwner(ctx, ownerID)
 }
-func (s *Service) Get(ctx context.Context, id, owner int) (CodingLog, error) {
-	if id <= 0 || owner <= 0 {
-		return CodingLog{}, ErrInvalid
+func (s *Service) Get(ctx context.Context, id, ownerID int) (CodingLog, error) {
+	if id <= 0 || ownerID <= 0 {
+		return CodingLog{}, ErrInvalidCodingLog
 	}
-	return s.repo.Get(ctx, id, owner)
+	return s.repository.FindByIDAndOwner(ctx, id, ownerID)
 }
-func (s *Service) Create(ctx context.Context, v CodingLog, owner int) (CodingLog, error) {
-	if err := validate(v, owner); err != nil {
+func (s *Service) Create(ctx context.Context, log CodingLog, ownerID int) (CodingLog, error) {
+	if err := validateCodingLog(log, ownerID); err != nil {
 		return CodingLog{}, err
 	}
-	return s.repo.Create(ctx, v, owner)
+	return s.repository.Create(ctx, log, ownerID)
 }
-func (s *Service) Update(ctx context.Context, v CodingLog, version, owner int) (CodingLog, error) {
-	if v.ID <= 0 || version < 0 {
-		return CodingLog{}, ErrInvalid
+func (s *Service) Update(ctx context.Context, log CodingLog, version, ownerID int) (CodingLog, error) {
+	if log.ID <= 0 || version < 0 {
+		return CodingLog{}, ErrInvalidCodingLog
 	}
-	if err := validate(v, owner); err != nil {
+	if err := validateCodingLog(log, ownerID); err != nil {
 		return CodingLog{}, err
 	}
-	return s.repo.Update(ctx, v, version, owner)
+	return s.repository.Update(ctx, log, version, ownerID)
 }
-func (s *Service) Delete(ctx context.Context, id, owner int) error {
-	if id <= 0 || owner <= 0 {
-		return ErrInvalid
+func (s *Service) Delete(ctx context.Context, id, ownerID int) error {
+	if id <= 0 || ownerID <= 0 {
+		return ErrInvalidCodingLog
 	}
-	return s.repo.Delete(ctx, id, owner)
+	return s.repository.DeleteByIDAndOwner(ctx, id, ownerID)
 }
-func validate(v CodingLog, owner int) error {
-	if owner <= 0 || v.SolvedDate.IsZero() || len(v.ProblemURL) == 0 || utf8.RuneCountInString(v.ProblemURL) > 512 || v.Memo != nil && utf8.RuneCountInString(*v.Memo) > 65535 {
-		return ErrInvalid
+func validateCodingLog(log CodingLog, ownerID int) error {
+	if ownerID <= 0 || log.SolvedDate.IsZero() || len(log.ProblemURL) == 0 ||
+		utf8.RuneCountInString(log.ProblemURL) > 512 ||
+		(log.Memo != nil && utf8.RuneCountInString(*log.Memo) > 65535) {
+		return ErrInvalidCodingLog
 	}
 	return nil
 }
-func ParseDate(s string) (time.Time, error) {
-	d, err := time.Parse("2006-01-02", s)
+func parseDate(value string) (time.Time, error) {
+	date, err := time.Parse("2006-01-02", value)
 	if err != nil {
-		return time.Time{}, ErrInvalid
+		return time.Time{}, ErrInvalidCodingLog
 	}
-	return d, nil
+	return date, nil
 }

@@ -162,8 +162,8 @@ func run() error {
 			trainingMenuHandler,
 			trainingHandler,
 			taskHandler,
-			activityLogHandler,
 			codingLogHandler,
+			activityLogHandler,
 		)))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -190,7 +190,8 @@ func newRouter(
 	trainingMenuHandler *trainingmenus.Handler,
 	trainingHandler *trainings.Handler,
 	taskHandler *tasks.Handler,
-	extraHandlers ...any,
+	codingLogHandler *codinglogs.Handler,
+	activityLogHandlers ...*activitylogs.Handler,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
@@ -220,13 +221,9 @@ func newRouter(
 	trainingmenus.RegisterRoutes(api, trainingMenuHandler)
 	trainings.RegisterRoutes(api, trainingHandler)
 	tasks.RegisterRoutes(api, taskHandler)
-	for _, handler := range extraHandlers {
-		switch h := handler.(type) {
-		case *activitylogs.Handler:
-			activitylogs.RegisterRoutes(api, h)
-		case *codinglogs.Handler:
-			codinglogs.RegisterRoutes(api, h)
-		}
+	codinglogs.RegisterRoutes(api, codingLogHandler)
+	if len(activityLogHandlers) > 0 {
+		activitylogs.RegisterRoutes(api, activityLogHandlers[0])
 	}
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
