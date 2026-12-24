@@ -21,6 +21,7 @@ import (
 	"hms/internal/authors"
 	"hms/internal/bookreadinglogs"
 	"hms/internal/books"
+	"hms/internal/businesses"
 	"hms/internal/casts"
 	"hms/internal/codinglogs"
 	"hms/internal/companies"
@@ -110,6 +111,7 @@ func run() error {
 	authorHandler := authors.NewHandler(authors.NewService(authorRepository))
 	companyRepository := companies.NewSQLRepository(db)
 	companyHandler := companies.NewHandler(companies.NewService(companyRepository))
+	businessHandler := businesses.NewHandler(businesses.NewService(businesses.NewSQLRepository(db)))
 	bookRepository := books.NewSQLRepository(db)
 	bookHandler := books.NewHandler(books.NewService(bookRepository))
 	bookReadingLogRepository := bookreadinglogs.NewSQLRepository(db)
@@ -137,6 +139,7 @@ func run() error {
 			"/api/game-videos",
 			"/api/authors",
 			"/api/companies",
+			"/api/businesses",
 			"/api/books",
 			"/api/book-reading-logs",
 			"/api/training-menus",
@@ -168,6 +171,7 @@ func run() error {
 			codingLogHandler,
 			diaryHandler,
 			activityLogHandler,
+			businessHandler,
 		)))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -196,7 +200,8 @@ func newRouter(
 	taskHandler *tasks.Handler,
 	codingLogHandler *codinglogs.Handler,
 	diaryHandler *diaries.Handler,
-	activityLogHandlers ...*activitylogs.Handler,
+	activityLogHandler *activitylogs.Handler,
+	businessHandlers ...*businesses.Handler,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
@@ -221,6 +226,9 @@ func newRouter(
 	music.RegisterRoutes(api, musicHandler)
 	authors.RegisterRoutes(api, authorHandler)
 	companies.RegisterRoutes(api, companyHandler)
+	if len(businessHandlers) > 0 {
+		businesses.RegisterRoutes(api, businessHandlers[0])
+	}
 	books.RegisterRoutes(api, bookHandler)
 	bookreadinglogs.RegisterRoutes(api, bookReadingLogHandler)
 	trainingmenus.RegisterRoutes(api, trainingMenuHandler)
@@ -228,8 +236,8 @@ func newRouter(
 	tasks.RegisterRoutes(api, taskHandler)
 	codinglogs.RegisterRoutes(api, codingLogHandler)
 	diaries.RegisterRoutes(api, diaryHandler)
-	if len(activityLogHandlers) > 0 {
-		activitylogs.RegisterRoutes(api, activityLogHandlers[0])
+	if activityLogHandler != nil {
+		activitylogs.RegisterRoutes(api, activityLogHandler)
 	}
 	huma.Register(api, huma.Operation{
 		OperationID:   "health",
