@@ -30,6 +30,7 @@ import (
 	"hms/internal/gamevideos"
 	"hms/internal/movies"
 	"hms/internal/music"
+	"hms/internal/servicelinks"
 	"hms/internal/tasks"
 	"hms/internal/trainingmenus"
 	"hms/internal/trainings"
@@ -112,6 +113,7 @@ func run() error {
 	companyRepository := companies.NewSQLRepository(db)
 	companyHandler := companies.NewHandler(companies.NewService(companyRepository))
 	businessHandler := businesses.NewHandler(businesses.NewService(businesses.NewSQLRepository(db)))
+	serviceLinkHandler := servicelinks.NewHandler(servicelinks.NewService(servicelinks.NewSQLRepository(db)))
 	bookRepository := books.NewSQLRepository(db)
 	bookHandler := books.NewHandler(books.NewService(bookRepository))
 	bookReadingLogRepository := bookreadinglogs.NewSQLRepository(db)
@@ -140,6 +142,7 @@ func run() error {
 			"/api/authors",
 			"/api/companies",
 			"/api/businesses",
+			"/api/service-links",
 			"/api/books",
 			"/api/book-reading-logs",
 			"/api/training-menus",
@@ -172,6 +175,7 @@ func run() error {
 			diaryHandler,
 			activityLogHandler,
 			businessHandler,
+			serviceLinkHandler,
 		)))),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
@@ -201,7 +205,8 @@ func newRouter(
 	codingLogHandler *codinglogs.Handler,
 	diaryHandler *diaries.Handler,
 	activityLogHandler *activitylogs.Handler,
-	businessHandlers ...*businesses.Handler,
+	businessHandler *businesses.Handler,
+	serviceLinkHandler *servicelinks.Handler,
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 	config := huma.DefaultConfig("HMS Go API", "1.0.0")
@@ -226,9 +231,8 @@ func newRouter(
 	music.RegisterRoutes(api, musicHandler)
 	authors.RegisterRoutes(api, authorHandler)
 	companies.RegisterRoutes(api, companyHandler)
-	if len(businessHandlers) > 0 {
-		businesses.RegisterRoutes(api, businessHandlers[0])
-	}
+	businesses.RegisterRoutes(api, businessHandler)
+	servicelinks.RegisterRoutes(api, serviceLinkHandler)
 	books.RegisterRoutes(api, bookHandler)
 	bookreadinglogs.RegisterRoutes(api, bookReadingLogHandler)
 	trainingmenus.RegisterRoutes(api, trainingMenuHandler)
