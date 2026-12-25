@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/go-webauthn/webauthn/protocol"
 	"github.com/go-webauthn/webauthn/webauthn"
 )
 
@@ -273,13 +274,17 @@ func credentialFromEntity(credentialID string, publicKey []byte, count int64, at
 	if len(id) == 0 || len(publicKey) == 0 {
 		return webauthn.Credential{}, errors.New("credential ID or public key is empty")
 	}
+	var attestation protocol.AttestationObject
+	if err := attestation.UnmarshalCBOR(attestationObject); err != nil {
+		return webauthn.Credential{}, fmt.Errorf("decode attestation object: %w", err)
+	}
+	if err := attestation.AuthData.Unmarshal(attestation.RawAuthData); err != nil {
+		return webauthn.Credential{}, fmt.Errorf("decode attestation authenticator data: %w", err)
+	}
 	return webauthn.Credential{
 		ID:        id,
 		PublicKey: publicKey,
-		Flags: webauthn.CredentialFlags{
-			UserPresent:  true,
-			UserVerified: true,
-		},
+		Flags:     webauthn.NewCredentialFlags(attestation.AuthData.Flags),
 		Authenticator: webauthn.Authenticator{
 			SignCount: uint32(count),
 		},

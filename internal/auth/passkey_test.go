@@ -12,6 +12,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
+	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/protocol/webauthncbor"
 	"github.com/go-webauthn/webauthn/webauthn"
 )
 
@@ -307,7 +309,16 @@ func TestPasskeyCeremonyRejectsDifferentUserAndConsumesSession(t *testing.T) {
 func TestCredentialFromEntityRestoresSpringCredentialFields(t *testing.T) {
 	wantID := []byte{1, 2, 3}
 	wantPublicKey := []byte{4, 5, 6}
-	wantAttestation := []byte{7, 8, 9}
+	rawAuthData := make([]byte, 37)
+	rawAuthData[32] = byte(protocol.FlagUserPresent | protocol.FlagUserVerified | protocol.FlagBackupEligible | protocol.FlagBackupState)
+	wantAttestation, err := webauthncbor.Marshal(map[string]any{
+		"fmt":      "none",
+		"authData": rawAuthData,
+		"attStmt":  map[string]any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	record, err := credentialFromEntity("AQID", wantPublicKey, 12, wantAttestation)
 	if err != nil {
 		t.Fatal(err)
@@ -317,7 +328,9 @@ func TestCredentialFromEntityRestoresSpringCredentialFields(t *testing.T) {
 		record.Authenticator.SignCount != 12 ||
 		string(record.Attestation.Object) != string(wantAttestation) ||
 		!record.Flags.UserPresent ||
-		!record.Flags.UserVerified {
+		!record.Flags.UserVerified ||
+		!record.Flags.BackupEligible ||
+		!record.Flags.BackupState {
 		t.Fatalf("unexpected credential mapping: %+v", record)
 	}
 }
