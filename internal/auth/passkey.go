@@ -384,16 +384,20 @@ func (h *PasskeyHandler) loginVerify(ctx context.Context, request *LoginVerifyIn
 	}
 	var authenticatedUser passkeyUser
 	var userLookupError error
+	failureStage := "WebAuthn assertion verification"
 	credential, err := h.webAuthn.FinishDiscoverableLogin(
 		func(rawID, userHandle []byte) (webauthn.User, error) {
 			record, err := h.passkeys.FindCredential(ctx, rawID)
 			if err != nil {
 				if !errors.Is(err, ErrPasskeyNotFound) {
 					userLookupError = err
+				} else {
+					failureStage = "credential ID not found"
 				}
 				return nil, err
 			}
 			if !bytes.Equal(userHandle, []byte(strconv.Itoa(record.UserID))) {
+				failureStage = "user handle mismatch"
 				return nil, ErrInvalidCredentials
 			}
 			principal, err := h.users.FindPrincipalByID(ctx, record.UserID)
@@ -404,6 +408,7 @@ func (h *PasskeyHandler) loginVerify(ctx context.Context, request *LoginVerifyIn
 				return nil, err
 			}
 			if principal.Role != RoleAdmin && principal.Role != RoleGeneral {
+				failureStage = "user role is not allowed for passkey authentication"
 				return nil, ErrInvalidCredentials
 			}
 			authenticatedUser = passkeyUser{
@@ -420,10 +425,12 @@ func (h *PasskeyHandler) loginVerify(ctx context.Context, request *LoginVerifyIn
 		if userLookupError != nil {
 			return nil, h.internalError("load passkey account", userLookupError)
 		}
+		slog.Warn("passkey authentication verification failed", "stage", failureStage, "err", err)
 		return nil, huma.Error401Unauthorized("passkey authentication failed")
 	}
 	if err := h.passkeys.UpdateCredential(ctx, authenticatedUser.id, *credential); err != nil {
 		if errors.Is(err, ErrPasskeyNotFound) {
+			slog.Warn("passkey authentication verification failed", "stage", "credential disappeared before update", "err", err)
 			return nil, huma.Error401Unauthorized("passkey authentication failed")
 		}
 		return nil, h.internalError("update passkey credential", err)
