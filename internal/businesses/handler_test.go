@@ -144,8 +144,8 @@ func TestBusinessAPIsAreAuthenticatedAndOwnerScoped(t *testing.T) {
 		t.Fatalf("create status=%d body=%s", resp.Code, resp.Body)
 	}
 	for _, body := range []string{
-		`{"name":"Invalid genre","genre":"SaaS","status":"IDEA"}`,
-		`{"name":"Invalid status","genre":"SAAS_SERVICE","status":"idea"}`,
+		`{"name":"Invalid genre","genre":"SaaS","status":"IDEA","overview":"x"}`,
+		`{"name":"Invalid status","genre":"SAAS_SERVICE","status":"idea","overview":"x"}`,
 	} {
 		resp = perform(handler, token, http.MethodPost, "/api/businesses", body)
 		if resp.Code != http.StatusBadRequest {
