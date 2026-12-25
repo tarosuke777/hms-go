@@ -22,6 +22,45 @@ type Business struct {
 	CreatedBy, UpdatedBy, Version int
 }
 
+type Genre string
+
+const (
+	GenreSystemDev    Genre = "SYSTEM_DEV"
+	GenreMobileApp    Genre = "MOBILE_APP"
+	GenreTechMedia    Genre = "TECH_MEDIA"
+	GenreDevTool      Genre = "DEV_TOOL"
+	GenreSaaSService  Genre = "SAAS_SERVICE"
+	GenreITConsulting Genre = "IT_CONSULTING"
+	GenreOther        Genre = "OTHER"
+)
+
+type Status string
+
+const (
+	StatusIdea       Status = "IDEA"
+	StatusValidation Status = "VALIDATION"
+	StatusOperating  Status = "OPERATING"
+	StatusWithdrawn  Status = "WITHDRAWN"
+)
+
+func isValidGenre(genre string) bool {
+	switch Genre(genre) {
+	case GenreSystemDev, GenreMobileApp, GenreTechMedia, GenreDevTool, GenreSaaSService, GenreITConsulting, GenreOther:
+		return true
+	default:
+		return false
+	}
+}
+
+func isValidStatus(status string) bool {
+	switch Status(status) {
+	case StatusIdea, StatusValidation, StatusOperating, StatusWithdrawn:
+		return true
+	default:
+		return false
+	}
+}
+
 type Canvas struct {
 	ID, BusinessID                                                          int
 	CustomerSegments, ValueProposition, Channels, CustomerRelationships     *string
