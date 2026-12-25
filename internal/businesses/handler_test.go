@@ -114,7 +114,7 @@ func (principalRepo) FindPrincipalByName(_ context.Context, name string) (auth.P
 }
 
 func TestBusinessAPIsAreAuthenticatedAndOwnerScoped(t *testing.T) {
-	repo := &testRepository{items: []Business{{ID: 1, Name: "Owned", Genre: "SaaS", Status: "idea", Overview: "overview", CreatedBy: 42}, {ID: 2, Name: "Foreign", Genre: "other", Status: "active", CreatedBy: 99}}, canvases: map[int]Canvas{}}
+	repo := &testRepository{items: []Business{{ID: 1, Name: "Owned", Genre: string(GenreSaaSService), Status: string(StatusIdea), Overview: "overview", CreatedBy: 42}, {ID: 2, Name: "Foreign", Genre: "OTHER", Status: "OPERATING", CreatedBy: 99}}, canvases: map[int]Canvas{}}
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("Test API", "1.0.0"))
 	RegisterRoutes(api, NewHandler(NewService(repo)))
@@ -139,9 +139,18 @@ func TestBusinessAPIsAreAuthenticatedAndOwnerScoped(t *testing.T) {
 	if resp.Code != http.StatusNotFound {
 		t.Fatalf("foreign get status=%d", resp.Code)
 	}
-	resp = perform(handler, token, http.MethodPost, "/api/businesses", `{"name":"New","genre":"SaaS","status":"idea","overview":"x"}`)
+	resp = perform(handler, token, http.MethodPost, "/api/businesses", `{"name":"New","genre":"SAAS_SERVICE","status":"IDEA","overview":"x"}`)
 	if resp.Code != http.StatusCreated {
 		t.Fatalf("create status=%d body=%s", resp.Code, resp.Body)
+	}
+	for _, body := range []string{
+		`{"name":"Invalid genre","genre":"SaaS","status":"IDEA"}`,
+		`{"name":"Invalid status","genre":"SAAS_SERVICE","status":"idea"}`,
+	} {
+		resp = perform(handler, token, http.MethodPost, "/api/businesses", body)
+		if resp.Code != http.StatusBadRequest {
+			t.Fatalf("invalid business enum status=%d body=%s", resp.Code, resp.Body)
+		}
 	}
 	if repo.items[len(repo.items)-1].CreatedBy != 42 {
 		t.Fatalf("creator=%d", repo.items[len(repo.items)-1].CreatedBy)

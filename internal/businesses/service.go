@@ -64,7 +64,7 @@ func (s *Service) DeleteCanvas(ctx context.Context, id, owner int) error {
 	return s.repo.DeleteCanvas(ctx, id, owner)
 }
 func validate(b Business, owner int) error {
-	if strings.TrimSpace(b.Name) == "" || utf8.RuneCountInString(b.Name) > 255 || utf8.RuneCountInString(b.Genre) > 50 || utf8.RuneCountInString(b.Status) > 50 || b.Genre == "" || b.Status == "" || owner <= 0 {
+	if strings.TrimSpace(b.Name) == "" || utf8.RuneCountInString(b.Name) > 255 || !isValidGenre(b.Genre) || !isValidStatus(b.Status) || owner <= 0 {
 		return ErrInvalid
 	}
 	return nil
