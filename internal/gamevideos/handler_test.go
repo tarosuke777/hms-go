@@ -56,6 +56,19 @@ func (r *testRepository) ListAllByTitleAndID(context.Context) ([]GameVideo, erro
 	return r.items, nil
 }
 
+func (r *testRepository) MaxFileCreatedAt(context.Context) (*time.Time, error) {
+	if len(r.items) == 0 {
+		return nil, nil
+	}
+	max := r.items[0].FileCreatedAt
+	for _, item := range r.items[1:] {
+		if item.FileCreatedAt.After(max) {
+			max = item.FileCreatedAt
+		}
+	}
+	return &max, nil
+}
+
 func (r *testRepository) FindByID(_ context.Context, id int64) (GameVideo, error) {
 	for _, item := range r.items {
 		if item.ID == id {
@@ -105,11 +118,13 @@ func (testPrincipalRepository) FindPrincipalByName(_ context.Context, name strin
 
 func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) {
 	createdAt := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
+	fileCreatedAt := time.Date(2023, 7, 8, 9, 10, 11, 0, time.UTC)
+	latestFileCreatedAt := time.Date(2024, 4, 5, 6, 7, 8, 0, time.UTC)
 	name := "Episode One"
 	repository := &testRepository{items: []GameVideo{
-		{ID: 1, Title: "Action", Name: &name, FileName: "ep 1#日本.mp4", CreatedAt: &createdAt},
-		{ID: 2, Title: "Action", FileName: "episode-2.mp4"},
-		{ID: 3, Title: "RPG", Name: stringPointer("Boss"), FileName: "boss.mp4"},
+		{ID: 1, Title: "Action", Name: &name, FileName: "ep 1#日本.mp4", FileCreatedAt: fileCreatedAt, CreatedAt: &createdAt},
+		{ID: 2, Title: "Action", FileName: "episode-2.mp4", FileCreatedAt: latestFileCreatedAt},
+		{ID: 3, Title: "RPG", Name: stringPointer("Boss"), FileName: "boss.mp4", FileCreatedAt: createdAt},
 	}}
 	service, err := NewService(repository, Config{
 		FileServerBaseURL: "https://files.example.test/archive/",
@@ -176,6 +191,17 @@ func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) 
 	}
 	if namesResponse.Code != http.StatusOK || !reflect.DeepEqual(names, []string{"Episode One"}) {
 		t.Fatalf("names = status %d, %v; want names filtered by title", namesResponse.Code, names)
+	}
+
+	maxFileCreatedAtResponse := performGameVideoRequest(handler, token, http.MethodGet, "/api/game-videos/max-file-created-at")
+	var maxFileCreatedAt struct {
+		FileCreatedAt time.Time `json:"fileCreatedAt"`
+	}
+	if err := json.Unmarshal(maxFileCreatedAtResponse.Body.Bytes(), &maxFileCreatedAt); err != nil {
+		t.Fatalf("decode max file created at: %v", err)
+	}
+	if maxFileCreatedAtResponse.Code != http.StatusOK || !maxFileCreatedAt.FileCreatedAt.Equal(latestFileCreatedAt) {
+		t.Fatalf("max file created at = status %d, %s; want %s", maxFileCreatedAtResponse.Code, maxFileCreatedAt.FileCreatedAt, latestFileCreatedAt)
 	}
 
 	mapResponse := performGameVideoRequest(handler, token, http.MethodGet, "/api/game-videos/map")

@@ -87,6 +87,10 @@ func (s *Service) Names(ctx context.Context, title *string) ([]string, error) {
 	return s.repository.ListNames(ctx, normalize(title))
 }
 
+func (s *Service) MaxFileCreatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repository.MaxFileCreatedAt(ctx)
+}
+
 func (s *Service) Map(ctx context.Context) (map[int64]string, error) {
 	items, err := s.repository.ListAllByTitleAndID(ctx)
 	if err != nil {

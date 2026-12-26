@@ -215,6 +215,8 @@ video response includes `videoUrl`, composed from `fileName` and the file-server
 Set `GAME_VIDEO_FILE_SERVER_BASE_URL` and `GAME_VIDEO_VIDEOS_PATH` to override
 the defaults from the Spring configuration. Titles, names, title maps, and
 target-label maps are also available through their respective endpoints.
+`GET /api/game-videos/max-file-created-at` returns the greatest `fileCreatedAt`
+value, or `null` when the table is empty.
 
 ## Run locally
 

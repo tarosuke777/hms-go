@@ -32,6 +32,7 @@ type Repository interface {
 	ListTitles(ctx context.Context) ([]string, error)
 	ListNames(ctx context.Context, title *string) ([]string, error)
 	ListAllByTitleAndID(ctx context.Context) ([]GameVideo, error)
+	MaxFileCreatedAt(ctx context.Context) (*time.Time, error)
 	FindByID(ctx context.Context, id int64) (GameVideo, error)
 	Create(ctx context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (GameVideo, error)
 	Update(ctx context.Context, id int64, title string, name *string, version, userID int) (GameVideo, error)
@@ -107,6 +108,17 @@ func (r *SQLRepository) ListNames(ctx context.Context, title *string) ([]string,
 	}
 	defer rows.Close()
 	return scanStrings(rows, "game video names")
+}
+
+func (r *SQLRepository) MaxFileCreatedAt(ctx context.Context) (*time.Time, error) {
+	var value sql.NullTime
+	if err := r.db.QueryRowContext(ctx, "SELECT MAX(file_created_at) FROM game_videos").Scan(&value); err != nil {
+		return nil, fmt.Errorf("get maximum game video file creation time: %w", err)
+	}
+	if !value.Valid {
+		return nil, nil
+	}
+	return &value.Time, nil
 }
 
 func (r *SQLRepository) ListAllByTitleAndID(ctx context.Context) ([]GameVideo, error) {

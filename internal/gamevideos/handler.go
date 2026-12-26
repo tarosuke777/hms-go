@@ -28,6 +28,11 @@ type NamesInput struct {
 	Title shared.OptionalParam[string] `query:"title" doc:"Filter names by exact title"`
 }
 type NamesOutput struct{ Body []string }
+type MaxFileCreatedAtOutput struct {
+	Body struct {
+		FileCreatedAt *time.Time `json:"fileCreatedAt"`
+	}
+}
 type MapOutput struct{ Body map[int64]string }
 type GetInput struct {
 	ID int64 `path:"id" doc:"Game video ID"`
@@ -83,6 +88,15 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		Errors:      []int{401, 500, 503},
 		Security:    security,
 	}, handler.names)
+	huma.Register(api, huma.Operation{
+		OperationID: "getMaxGameVideoFileCreatedAt",
+		Method:      http.MethodGet,
+		Path:        "/api/game-videos/max-file-created-at",
+		Summary:     "Get the maximum game video file creation time",
+		Tags:        []string{"Game Videos"},
+		Errors:      []int{401, 500, 503},
+		Security:    security,
+	}, handler.maxFileCreatedAt)
 	huma.Register(api, huma.Operation{
 		OperationID: "getGameVideoMap",
 		Method:      http.MethodGet,
@@ -178,6 +192,22 @@ func (h *Handler) names(ctx context.Context, request *NamesInput) (*NamesOutput,
 		return nil, gameVideoError(err)
 	}
 	return &NamesOutput{Body: names}, nil
+}
+
+func (h *Handler) maxFileCreatedAt(ctx context.Context, _ *struct{}) (*MaxFileCreatedAtOutput, error) {
+	if _, err := authenticatedPrincipal(ctx); err != nil {
+		return nil, err
+	}
+	if h.service == nil {
+		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
+	}
+	value, err := h.service.MaxFileCreatedAt(ctx)
+	if err != nil {
+		return nil, gameVideoError(err)
+	}
+	output := &MaxFileCreatedAtOutput{}
+	output.Body.FileCreatedAt = value
+	return output, nil
 }
 
 func (h *Handler) gameVideoMap(ctx context.Context, _ *struct{}) (*MapOutput, error) {
