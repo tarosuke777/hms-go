@@ -34,7 +34,7 @@ type Repository interface {
 	ListAllByTitleAndID(ctx context.Context) ([]GameVideo, error)
 	FindByID(ctx context.Context, id int64) (GameVideo, error)
 	Create(ctx context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (GameVideo, error)
-	Update(ctx context.Context, id int64, title string, name *string, fileName string, fileCreatedAt time.Time, version, userID int) (GameVideo, error)
+	Update(ctx context.Context, id int64, title string, name *string, version, userID int) (GameVideo, error)
 	Delete(ctx context.Context, id int64) error
 }
 
@@ -161,12 +161,12 @@ func (r *SQLRepository) Create(ctx context.Context, title string, name *string, 
 	return r.FindByID(ctx, id)
 }
 
-func (r *SQLRepository) Update(ctx context.Context, id int64, title string, name *string, fileName string, fileCreatedAt time.Time, version, userID int) (GameVideo, error) {
+func (r *SQLRepository) Update(ctx context.Context, id int64, title string, name *string, version, userID int) (GameVideo, error) {
 	result, err := r.db.ExecContext(ctx, `
 		UPDATE game_videos
-		SET title = ?, name = ?, file_name = ?, file_created_at = ?, updated_at = CURRENT_TIMESTAMP(6),
+		SET title = ?, name = ?, updated_at = CURRENT_TIMESTAMP(6),
 		    updated_by = ?, version = version + 1
-		WHERE id = ? AND version = ?`, title, name, fileName, fileCreatedAt, userID, id, version)
+		WHERE id = ? AND version = ?`, title, name, userID, id, version)
 	if err != nil {
 		return GameVideo{}, fmt.Errorf("update game video: %w", err)
 	}

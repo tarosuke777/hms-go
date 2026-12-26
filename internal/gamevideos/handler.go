@@ -44,11 +44,9 @@ type CreateInput struct {
 type UpdateInput struct {
 	ID   int64 `path:"id" doc:"Game video ID"`
 	Body struct {
-		Title         string    `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
-		Name          *string   `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
-		FileName      string    `json:"fileName" doc:"Video file name" minLength:"1" maxLength:"255"`
-		FileCreatedAt time.Time `json:"fileCreatedAt" doc:"File creation time"`
-		Version       int       `json:"version" doc:"Current entity version"`
+		Title   string  `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
+		Name    *string `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
+		Version int     `json:"version" doc:"Current entity version"`
 	}
 }
 
@@ -247,7 +245,7 @@ func (h *Handler) update(ctx context.Context, request *UpdateInput) (*GetOutput,
 	if h.service == nil {
 		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
 	}
-	item, err := h.service.Update(ctx, request.ID, request.Body.Title, request.Body.Name, request.Body.FileName, request.Body.FileCreatedAt, request.Body.Version, principal.ID)
+	item, err := h.service.Update(ctx, request.ID, request.Body.Title, request.Body.Name, request.Body.Version, principal.ID)
 	if err != nil {
 		return nil, gameVideoError(err)
 	}

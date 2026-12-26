@@ -137,11 +137,11 @@ func (s *Service) Create(ctx context.Context, title string, name *string, fileNa
 	return s.toForm(item), nil
 }
 
-func (s *Service) Update(ctx context.Context, id int64, title string, name *string, fileName string, fileCreatedAt time.Time, version, userID int) (Form, error) {
-	if id <= 0 || version < 0 || userID <= 0 || !validGameVideo(title, name, fileName, fileCreatedAt) {
+func (s *Service) Update(ctx context.Context, id int64, title string, name *string, version, userID int) (Form, error) {
+	if id <= 0 || version < 0 || userID <= 0 || !validGameVideoMetadata(title, name) {
 		return Form{}, ErrInvalidGameVideoRequest
 	}
-	item, err := s.repository.Update(ctx, id, strings.TrimSpace(title), normalize(name), strings.TrimSpace(fileName), fileCreatedAt, version, userID)
+	item, err := s.repository.Update(ctx, id, strings.TrimSpace(title), normalize(name), version, userID)
 	if err != nil {
 		return Form{}, err
 	}
@@ -158,9 +158,15 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 func validGameVideo(title string, name *string, fileName string, fileCreatedAt time.Time) bool {
 	title = strings.TrimSpace(title)
 	fileName = strings.TrimSpace(fileName)
-	return title != "" && utf8.RuneCountInString(title) <= 255 &&
+	return validGameVideoMetadata(title, name) &&
 		fileName != "" && utf8.RuneCountInString(fileName) <= 255 &&
-		(name == nil || utf8.RuneCountInString(strings.TrimSpace(*name)) <= 255) && !fileCreatedAt.IsZero()
+		!fileCreatedAt.IsZero()
+}
+
+func validGameVideoMetadata(title string, name *string) bool {
+	title = strings.TrimSpace(title)
+	return title != "" && utf8.RuneCountInString(title) <= 255 &&
+		(name == nil || utf8.RuneCountInString(strings.TrimSpace(*name)) <= 255)
 }
 
 func (s *Service) toForms(items []GameVideo) []Form {
