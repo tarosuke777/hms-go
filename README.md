@@ -140,6 +140,8 @@ comma-separated full origins and are also used for API CORS. Use HTTPS and the
 production domain outside local development. If all three variables are unset,
 passkey endpoints remain registered but return `503`; partial configuration
 prevents the API from starting.
+The Docker Compose production default allows both `https://sp.hms.home.arpa`
+and `https://api.hms.home.arpa` so the frontend and Swagger UI can call the API.
 
 Tokens expire after 24 hours (access) and 30 days (refresh). Set `JWT_SECRET`
 to the same value as the Spring application when the services need to validate
