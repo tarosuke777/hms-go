@@ -65,13 +65,13 @@ func (r *testRepository) FindByID(_ context.Context, id int64) (GameVideo, error
 	return GameVideo{}, ErrGameVideoNotFound
 }
 
-func (r *testRepository) Create(_ context.Context, title string, name *string, fileName string, userID int) (GameVideo, error) {
-	item := GameVideo{ID: int64(len(r.items) + 1), Title: title, Name: name, FileName: fileName, CreatedBy: userID, UpdatedBy: userID}
+func (r *testRepository) Create(_ context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (GameVideo, error) {
+	item := GameVideo{ID: int64(len(r.items) + 1), Title: title, Name: name, FileName: fileName, FileCreatedAt: fileCreatedAt, CreatedBy: userID, UpdatedBy: userID}
 	r.items = append(r.items, item)
 	return item, nil
 }
 
-func (r *testRepository) Update(_ context.Context, id int64, title string, name *string, fileName string, version, userID int) (GameVideo, error) {
+func (r *testRepository) Update(_ context.Context, id int64, title string, name *string, fileName string, fileCreatedAt time.Time, version, userID int) (GameVideo, error) {
 	for i := range r.items {
 		item := &r.items[i]
 		if item.ID != id {
@@ -80,7 +80,7 @@ func (r *testRepository) Update(_ context.Context, id int64, title string, name 
 		if item.Version != version {
 			return GameVideo{}, ErrGameVideoVersionConflict
 		}
-		item.Title, item.Name, item.FileName = title, name, fileName
+		item.Title, item.Name, item.FileName, item.FileCreatedAt = title, name, fileName, fileCreatedAt
 		item.UpdatedBy, item.Version = userID, item.Version+1
 		return *item, nil
 	}
@@ -210,7 +210,7 @@ func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) 
 	}
 
 	createResponse := performGameVideoRequestWithBody(handler, token, http.MethodPost, "/api/game-videos",
-		`{"title":"New title","name":"Episode 3","fileName":"ep3.mp4"}`)
+		`{"title":"New title","name":"Episode 3","fileName":"ep3.mp4","fileCreatedAt":"2024-04-05T06:07:08Z"}`)
 	if createResponse.Code != http.StatusCreated {
 		t.Fatalf("create status = %d, want %d; body=%s", createResponse.Code, http.StatusCreated, createResponse.Body)
 	}
@@ -218,11 +218,11 @@ func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) 
 	if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
 		t.Fatalf("decode created game video: %v", err)
 	}
-	if created.Title != "New title" || created.CreatedBy != 42 || created.UpdatedBy != 42 || created.VideoURL != "https://files.example.test/archive/videos/ep3.mp4" {
+	if created.Title != "New title" || created.CreatedBy != 42 || created.UpdatedBy != 42 || created.VideoURL != "https://files.example.test/archive/videos/ep3.mp4" || created.FileCreatedAt != time.Date(2024, 4, 5, 6, 7, 8, 0, time.UTC) {
 		t.Fatalf("created game video = %+v", created)
 	}
 	updateResponse := performGameVideoRequestWithBody(handler, token, http.MethodPut, "/api/game-videos/4",
-		`{"title":"Changed title","fileName":"changed.mp4","version":0}`)
+		`{"title":"Changed title","fileName":"changed.mp4","fileCreatedAt":"2024-04-06T06:07:08Z","version":0}`)
 	if updateResponse.Code != http.StatusOK {
 		t.Fatalf("update status = %d, want %d; body=%s", updateResponse.Code, http.StatusOK, updateResponse.Body)
 	}
@@ -230,11 +230,11 @@ func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) 
 	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
 		t.Fatalf("decode updated game video: %v", err)
 	}
-	if updated.Title != "Changed title" || updated.Version != 1 || updated.UpdatedBy != 42 {
+	if updated.Title != "Changed title" || updated.Version != 1 || updated.UpdatedBy != 42 || updated.FileCreatedAt != time.Date(2024, 4, 6, 6, 7, 8, 0, time.UTC) {
 		t.Fatalf("updated game video = %+v", updated)
 	}
 	conflictResponse := performGameVideoRequestWithBody(handler, token, http.MethodPut, "/api/game-videos/4",
-		`{"title":"Changed again","fileName":"changed.mp4","version":0}`)
+		`{"title":"Changed again","fileName":"changed.mp4","fileCreatedAt":"2024-04-06T06:07:08Z","version":0}`)
 	if conflictResponse.Code != http.StatusConflict {
 		t.Fatalf("version conflict status = %d, want %d", conflictResponse.Code, http.StatusConflict)
 	}

@@ -208,8 +208,8 @@ returns the available genre codes and Japanese labels.
 Game video endpoints require a valid access token and use the `game_videos`
 table. The list supports exact `title` and `name` filters and zero-based
 `page`/`size` pagination (defaults: page 0, size 10; maximum size: 100).
-Create and update requests accept `title`, optional `name`, and `fileName`;
-updates also require the current `version`. The API controls audit IDs. Each
+Create and update requests accept `title`, optional `name`, `fileName`, and
+`fileCreatedAt`; updates also require the current `version`. The API controls audit IDs. Each
 video response includes `videoUrl`, composed from `fileName` and the file-server settings rather than read from the database.
 Set `GAME_VIDEO_FILE_SERVER_BASE_URL` and `GAME_VIDEO_VIDEOS_PATH` to override
 the defaults from the Spring configuration. Titles, names, title maps, and

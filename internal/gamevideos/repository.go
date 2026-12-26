@@ -15,15 +15,16 @@ var (
 )
 
 type GameVideo struct {
-	ID        int64
-	Title     string
-	Name      *string
-	FileName  string
-	CreatedAt *time.Time
-	UpdatedAt *time.Time
-	CreatedBy int
-	UpdatedBy int
-	Version   int
+	ID            int64
+	Title         string
+	Name          *string
+	FileName      string
+	FileCreatedAt time.Time
+	CreatedAt     *time.Time
+	UpdatedAt     *time.Time
+	CreatedBy     int
+	UpdatedBy     int
+	Version       int
 }
 
 type Repository interface {
@@ -32,8 +33,8 @@ type Repository interface {
 	ListNames(ctx context.Context, title *string) ([]string, error)
 	ListAllByTitleAndID(ctx context.Context) ([]GameVideo, error)
 	FindByID(ctx context.Context, id int64) (GameVideo, error)
-	Create(ctx context.Context, title string, name *string, fileName string, userID int) (GameVideo, error)
-	Update(ctx context.Context, id int64, title string, name *string, fileName string, version, userID int) (GameVideo, error)
+	Create(ctx context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (GameVideo, error)
+	Update(ctx context.Context, id int64, title string, name *string, fileName string, fileCreatedAt time.Time, version, userID int) (GameVideo, error)
 	Delete(ctx context.Context, id int64) error
 }
 
@@ -54,7 +55,7 @@ func (r *SQLRepository) List(ctx context.Context, title, name *string, offset in
 
 	queryArgs := append(append([]any(nil), args...), limit, offset)
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, title, name, file_name, created_at, updated_at, created_by, updated_by, version
+		SELECT id, title, name, file_name, file_created_at, created_at, updated_at, created_by, updated_by, version
 		FROM game_videos`+where+`
 		ORDER BY created_at DESC, id DESC
 		LIMIT ? OFFSET ?`, queryArgs...)
@@ -110,7 +111,7 @@ func (r *SQLRepository) ListNames(ctx context.Context, title *string) ([]string,
 
 func (r *SQLRepository) ListAllByTitleAndID(ctx context.Context) ([]GameVideo, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, title, name, file_name, created_at, updated_at, created_by, updated_by, version
+		SELECT id, title, name, file_name, file_created_at, created_at, updated_at, created_by, updated_by, version
 		FROM game_videos
 		ORDER BY title ASC, id ASC`)
 	if err != nil {
@@ -133,7 +134,7 @@ func (r *SQLRepository) ListAllByTitleAndID(ctx context.Context) ([]GameVideo, e
 
 func (r *SQLRepository) FindByID(ctx context.Context, id int64) (GameVideo, error) {
 	row := r.db.QueryRowContext(ctx, `
-		SELECT id, title, name, file_name, created_at, updated_at, created_by, updated_by, version
+		SELECT id, title, name, file_name, file_created_at, created_at, updated_at, created_by, updated_by, version
 		FROM game_videos
 		WHERE id = ?`, id)
 	item, err := scanGameVideo(row)
@@ -146,10 +147,10 @@ func (r *SQLRepository) FindByID(ctx context.Context, id int64) (GameVideo, erro
 	return item, nil
 }
 
-func (r *SQLRepository) Create(ctx context.Context, title string, name *string, fileName string, userID int) (GameVideo, error) {
+func (r *SQLRepository) Create(ctx context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (GameVideo, error) {
 	result, err := r.db.ExecContext(ctx, `
-		INSERT INTO game_videos (title, name, file_name, created_by, updated_by)
-		VALUES (?, ?, ?, ?, ?)`, title, name, fileName, userID, userID)
+		INSERT INTO game_videos (title, name, file_name, file_created_at, created_by, updated_by)
+		VALUES (?, ?, ?, ?, ?, ?)`, title, name, fileName, fileCreatedAt, userID, userID)
 	if err != nil {
 		return GameVideo{}, fmt.Errorf("insert game video: %w", err)
 	}
@@ -160,12 +161,12 @@ func (r *SQLRepository) Create(ctx context.Context, title string, name *string, 
 	return r.FindByID(ctx, id)
 }
 
-func (r *SQLRepository) Update(ctx context.Context, id int64, title string, name *string, fileName string, version, userID int) (GameVideo, error) {
+func (r *SQLRepository) Update(ctx context.Context, id int64, title string, name *string, fileName string, fileCreatedAt time.Time, version, userID int) (GameVideo, error) {
 	result, err := r.db.ExecContext(ctx, `
 		UPDATE game_videos
-		SET title = ?, name = ?, file_name = ?, updated_at = CURRENT_TIMESTAMP(6),
+		SET title = ?, name = ?, file_name = ?, file_created_at = ?, updated_at = CURRENT_TIMESTAMP(6),
 		    updated_by = ?, version = version + 1
-		WHERE id = ? AND version = ?`, title, name, fileName, userID, id, version)
+		WHERE id = ? AND version = ?`, title, name, fileName, fileCreatedAt, userID, id, version)
 	if err != nil {
 		return GameVideo{}, fmt.Errorf("update game video: %w", err)
 	}
@@ -211,7 +212,7 @@ func scanGameVideo(row rowScanner) (GameVideo, error) {
 	var name sql.NullString
 	var createdAt, updatedAt sql.NullTime
 	if err := row.Scan(
-		&item.ID, &item.Title, &name, &item.FileName, &createdAt, &updatedAt,
+		&item.ID, &item.Title, &name, &item.FileName, &item.FileCreatedAt, &createdAt, &updatedAt,
 		&item.CreatedBy, &item.UpdatedBy, &item.Version,
 	); err != nil {
 		return GameVideo{}, err

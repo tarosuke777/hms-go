@@ -20,16 +20,17 @@ type Service struct {
 }
 
 type Form struct {
-	ID        int64      `json:"id"`
-	Title     string     `json:"title"`
-	Name      *string    `json:"name"`
-	FileName  string     `json:"fileName"`
-	CreatedAt *time.Time `json:"createdAt"`
-	UpdatedAt *time.Time `json:"updatedAt"`
-	VideoURL  string     `json:"videoUrl"`
-	CreatedBy int        `json:"createdBy"`
-	UpdatedBy int        `json:"updatedBy"`
-	Version   int        `json:"version"`
+	ID            int64      `json:"id"`
+	Title         string     `json:"title"`
+	Name          *string    `json:"name"`
+	FileName      string     `json:"fileName"`
+	FileCreatedAt time.Time  `json:"fileCreatedAt"`
+	CreatedAt     *time.Time `json:"createdAt"`
+	UpdatedAt     *time.Time `json:"updatedAt"`
+	VideoURL      string     `json:"videoUrl"`
+	CreatedBy     int        `json:"createdBy"`
+	UpdatedBy     int        `json:"updatedBy"`
+	Version       int        `json:"version"`
 }
 
 type Page struct {
@@ -125,22 +126,22 @@ func (s *Service) Get(ctx context.Context, id int64) (Form, error) {
 	return s.toForm(item), nil
 }
 
-func (s *Service) Create(ctx context.Context, title string, name *string, fileName string, userID int) (Form, error) {
-	if !validGameVideo(title, name, fileName) || userID <= 0 {
+func (s *Service) Create(ctx context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (Form, error) {
+	if !validGameVideo(title, name, fileName, fileCreatedAt) || userID <= 0 {
 		return Form{}, ErrInvalidGameVideoRequest
 	}
-	item, err := s.repository.Create(ctx, strings.TrimSpace(title), normalize(name), strings.TrimSpace(fileName), userID)
+	item, err := s.repository.Create(ctx, strings.TrimSpace(title), normalize(name), strings.TrimSpace(fileName), fileCreatedAt, userID)
 	if err != nil {
 		return Form{}, err
 	}
 	return s.toForm(item), nil
 }
 
-func (s *Service) Update(ctx context.Context, id int64, title string, name *string, fileName string, version, userID int) (Form, error) {
-	if id <= 0 || version < 0 || userID <= 0 || !validGameVideo(title, name, fileName) {
+func (s *Service) Update(ctx context.Context, id int64, title string, name *string, fileName string, fileCreatedAt time.Time, version, userID int) (Form, error) {
+	if id <= 0 || version < 0 || userID <= 0 || !validGameVideo(title, name, fileName, fileCreatedAt) {
 		return Form{}, ErrInvalidGameVideoRequest
 	}
-	item, err := s.repository.Update(ctx, id, strings.TrimSpace(title), normalize(name), strings.TrimSpace(fileName), version, userID)
+	item, err := s.repository.Update(ctx, id, strings.TrimSpace(title), normalize(name), strings.TrimSpace(fileName), fileCreatedAt, version, userID)
 	if err != nil {
 		return Form{}, err
 	}
@@ -154,12 +155,12 @@ func (s *Service) Delete(ctx context.Context, id int64) error {
 	return s.repository.Delete(ctx, id)
 }
 
-func validGameVideo(title string, name *string, fileName string) bool {
+func validGameVideo(title string, name *string, fileName string, fileCreatedAt time.Time) bool {
 	title = strings.TrimSpace(title)
 	fileName = strings.TrimSpace(fileName)
 	return title != "" && utf8.RuneCountInString(title) <= 255 &&
 		fileName != "" && utf8.RuneCountInString(fileName) <= 255 &&
-		(name == nil || utf8.RuneCountInString(strings.TrimSpace(*name)) <= 255)
+		(name == nil || utf8.RuneCountInString(strings.TrimSpace(*name)) <= 255) && !fileCreatedAt.IsZero()
 }
 
 func (s *Service) toForms(items []GameVideo) []Form {
@@ -173,7 +174,8 @@ func (s *Service) toForms(items []GameVideo) []Form {
 func (s *Service) toForm(item GameVideo) Form {
 	return Form{
 		ID: item.ID, Title: item.Title, Name: item.Name, FileName: item.FileName,
-		CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt, VideoURL: s.videoURL(item.FileName),
+		FileCreatedAt: item.FileCreatedAt,
+		CreatedAt:     item.CreatedAt, UpdatedAt: item.UpdatedAt, VideoURL: s.videoURL(item.FileName),
 		CreatedBy: item.CreatedBy, UpdatedBy: item.UpdatedBy, Version: item.Version,
 	}
 }

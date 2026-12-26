@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"hms/internal/auth"
@@ -34,18 +35,20 @@ type GetInput struct {
 type GetOutput struct{ Body Form }
 type CreateInput struct {
 	Body struct {
-		Title    string  `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
-		Name     *string `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
-		FileName string  `json:"fileName" doc:"Video file name" minLength:"1" maxLength:"255"`
+		Title         string    `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
+		Name          *string   `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
+		FileName      string    `json:"fileName" doc:"Video file name" minLength:"1" maxLength:"255"`
+		FileCreatedAt time.Time `json:"fileCreatedAt" doc:"File creation time"`
 	}
 }
 type UpdateInput struct {
 	ID   int64 `path:"id" doc:"Game video ID"`
 	Body struct {
-		Title    string  `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
-		Name     *string `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
-		FileName string  `json:"fileName" doc:"Video file name" minLength:"1" maxLength:"255"`
-		Version  int     `json:"version" doc:"Current entity version"`
+		Title         string    `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
+		Name          *string   `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
+		FileName      string    `json:"fileName" doc:"Video file name" minLength:"1" maxLength:"255"`
+		FileCreatedAt time.Time `json:"fileCreatedAt" doc:"File creation time"`
+		Version       int       `json:"version" doc:"Current entity version"`
 	}
 }
 
@@ -229,7 +232,7 @@ func (h *Handler) create(ctx context.Context, request *CreateInput) (*GetOutput,
 	if h.service == nil {
 		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
 	}
-	item, err := h.service.Create(ctx, request.Body.Title, request.Body.Name, request.Body.FileName, principal.ID)
+	item, err := h.service.Create(ctx, request.Body.Title, request.Body.Name, request.Body.FileName, request.Body.FileCreatedAt, principal.ID)
 	if err != nil {
 		return nil, gameVideoError(err)
 	}
@@ -244,7 +247,7 @@ func (h *Handler) update(ctx context.Context, request *UpdateInput) (*GetOutput,
 	if h.service == nil {
 		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
 	}
-	item, err := h.service.Update(ctx, request.ID, request.Body.Title, request.Body.Name, request.Body.FileName, request.Body.Version, principal.ID)
+	item, err := h.service.Update(ctx, request.ID, request.Body.Title, request.Body.Name, request.Body.FileName, request.Body.FileCreatedAt, request.Body.Version, principal.ID)
 	if err != nil {
 		return nil, gameVideoError(err)
 	}
