@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 var ErrInvalidGameVideoRequest = errors.New("invalid game video request")
@@ -19,13 +20,17 @@ type Service struct {
 }
 
 type Form struct {
-	ID        int64      `json:"id"`
-	Title     string     `json:"title"`
-	Name      *string    `json:"name"`
-	FileName  string     `json:"fileName"`
-	CreatedAt *time.Time `json:"createdAt"`
-	UpdatedAt *time.Time `json:"updatedAt"`
-	VideoURL  string     `json:"videoUrl"`
+	ID            int64      `json:"id"`
+	Title         string     `json:"title"`
+	Name          *string    `json:"name"`
+	FileName      string     `json:"fileName"`
+	FileCreatedAt time.Time  `json:"fileCreatedAt"`
+	CreatedAt     *time.Time `json:"createdAt"`
+	UpdatedAt     *time.Time `json:"updatedAt"`
+	VideoURL      string     `json:"videoUrl"`
+	CreatedBy     int        `json:"createdBy"`
+	UpdatedBy     int        `json:"updatedBy"`
+	Version       int        `json:"version"`
 }
 
 type Page struct {
@@ -82,6 +87,10 @@ func (s *Service) Names(ctx context.Context, title *string) ([]string, error) {
 	return s.repository.ListNames(ctx, normalize(title))
 }
 
+func (s *Service) MaxFileCreatedAt(ctx context.Context) (*time.Time, error) {
+	return s.repository.MaxFileCreatedAt(ctx)
+}
+
 func (s *Service) Map(ctx context.Context) (map[int64]string, error) {
 	items, err := s.repository.ListAllByTitleAndID(ctx)
 	if err != nil {
@@ -121,6 +130,49 @@ func (s *Service) Get(ctx context.Context, id int64) (Form, error) {
 	return s.toForm(item), nil
 }
 
+func (s *Service) Create(ctx context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (Form, error) {
+	if !validGameVideo(title, name, fileName, fileCreatedAt) || userID <= 0 {
+		return Form{}, ErrInvalidGameVideoRequest
+	}
+	item, err := s.repository.Create(ctx, strings.TrimSpace(title), normalize(name), strings.TrimSpace(fileName), fileCreatedAt, userID)
+	if err != nil {
+		return Form{}, err
+	}
+	return s.toForm(item), nil
+}
+
+func (s *Service) Update(ctx context.Context, id int64, title string, name *string, version, userID int) (Form, error) {
+	if id <= 0 || version < 0 || userID <= 0 || !validGameVideoMetadata(title, name) {
+		return Form{}, ErrInvalidGameVideoRequest
+	}
+	item, err := s.repository.Update(ctx, id, strings.TrimSpace(title), normalize(name), version, userID)
+	if err != nil {
+		return Form{}, err
+	}
+	return s.toForm(item), nil
+}
+
+func (s *Service) Delete(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return ErrInvalidGameVideoRequest
+	}
+	return s.repository.Delete(ctx, id)
+}
+
+func validGameVideo(title string, name *string, fileName string, fileCreatedAt time.Time) bool {
+	title = strings.TrimSpace(title)
+	fileName = strings.TrimSpace(fileName)
+	return validGameVideoMetadata(title, name) &&
+		fileName != "" && utf8.RuneCountInString(fileName) <= 255 &&
+		!fileCreatedAt.IsZero()
+}
+
+func validGameVideoMetadata(title string, name *string) bool {
+	title = strings.TrimSpace(title)
+	return title != "" && utf8.RuneCountInString(title) <= 255 &&
+		(name == nil || utf8.RuneCountInString(strings.TrimSpace(*name)) <= 255)
+}
+
 func (s *Service) toForms(items []GameVideo) []Form {
 	result := make([]Form, 0, len(items))
 	for _, item := range items {
@@ -132,7 +184,9 @@ func (s *Service) toForms(items []GameVideo) []Form {
 func (s *Service) toForm(item GameVideo) Form {
 	return Form{
 		ID: item.ID, Title: item.Title, Name: item.Name, FileName: item.FileName,
-		CreatedAt: item.CreatedAt, UpdatedAt: item.UpdatedAt, VideoURL: s.videoURL(item.FileName),
+		FileCreatedAt: item.FileCreatedAt,
+		CreatedAt:     item.CreatedAt, UpdatedAt: item.UpdatedAt, VideoURL: s.videoURL(item.FileName),
+		CreatedBy: item.CreatedBy, UpdatedBy: item.UpdatedBy, Version: item.Version,
 	}
 }
 

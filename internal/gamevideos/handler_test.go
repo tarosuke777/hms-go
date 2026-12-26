@@ -56,6 +56,19 @@ func (r *testRepository) ListAllByTitleAndID(context.Context) ([]GameVideo, erro
 	return r.items, nil
 }
 
+func (r *testRepository) MaxFileCreatedAt(context.Context) (*time.Time, error) {
+	if len(r.items) == 0 {
+		return nil, nil
+	}
+	max := r.items[0].FileCreatedAt
+	for _, item := range r.items[1:] {
+		if item.FileCreatedAt.After(max) {
+			max = item.FileCreatedAt
+		}
+	}
+	return &max, nil
+}
+
 func (r *testRepository) FindByID(_ context.Context, id int64) (GameVideo, error) {
 	for _, item := range r.items {
 		if item.ID == id {
@@ -63,6 +76,38 @@ func (r *testRepository) FindByID(_ context.Context, id int64) (GameVideo, error
 		}
 	}
 	return GameVideo{}, ErrGameVideoNotFound
+}
+
+func (r *testRepository) Create(_ context.Context, title string, name *string, fileName string, fileCreatedAt time.Time, userID int) (GameVideo, error) {
+	item := GameVideo{ID: int64(len(r.items) + 1), Title: title, Name: name, FileName: fileName, FileCreatedAt: fileCreatedAt, CreatedBy: userID, UpdatedBy: userID}
+	r.items = append(r.items, item)
+	return item, nil
+}
+
+func (r *testRepository) Update(_ context.Context, id int64, title string, name *string, version, userID int) (GameVideo, error) {
+	for i := range r.items {
+		item := &r.items[i]
+		if item.ID != id {
+			continue
+		}
+		if item.Version != version {
+			return GameVideo{}, ErrGameVideoVersionConflict
+		}
+		item.Title, item.Name = title, name
+		item.UpdatedBy, item.Version = userID, item.Version+1
+		return *item, nil
+	}
+	return GameVideo{}, ErrGameVideoNotFound
+}
+
+func (r *testRepository) Delete(_ context.Context, id int64) error {
+	for i, item := range r.items {
+		if item.ID == id {
+			r.items = append(r.items[:i], r.items[i+1:]...)
+			return nil
+		}
+	}
+	return ErrGameVideoNotFound
 }
 
 type testPrincipalRepository struct{}
@@ -73,11 +118,13 @@ func (testPrincipalRepository) FindPrincipalByName(_ context.Context, name strin
 
 func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) {
 	createdAt := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
+	fileCreatedAt := time.Date(2023, 7, 8, 9, 10, 11, 0, time.UTC)
+	latestFileCreatedAt := time.Date(2024, 4, 5, 6, 7, 8, 0, time.UTC)
 	name := "Episode One"
 	repository := &testRepository{items: []GameVideo{
-		{ID: 1, Title: "Action", Name: &name, FileName: "ep 1#日本.mp4", CreatedAt: &createdAt},
-		{ID: 2, Title: "Action", FileName: "episode-2.mp4"},
-		{ID: 3, Title: "RPG", Name: stringPointer("Boss"), FileName: "boss.mp4"},
+		{ID: 1, Title: "Action", Name: &name, FileName: "ep 1#日本.mp4", FileCreatedAt: fileCreatedAt, CreatedAt: &createdAt},
+		{ID: 2, Title: "Action", FileName: "episode-2.mp4", FileCreatedAt: latestFileCreatedAt},
+		{ID: 3, Title: "RPG", Name: stringPointer("Boss"), FileName: "boss.mp4", FileCreatedAt: createdAt},
 	}}
 	service, err := NewService(repository, Config{
 		FileServerBaseURL: "https://files.example.test/archive/",
@@ -146,6 +193,17 @@ func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) 
 		t.Fatalf("names = status %d, %v; want names filtered by title", namesResponse.Code, names)
 	}
 
+	maxFileCreatedAtResponse := performGameVideoRequest(handler, token, http.MethodGet, "/api/game-videos/max-file-created-at")
+	var maxFileCreatedAt struct {
+		FileCreatedAt time.Time `json:"fileCreatedAt"`
+	}
+	if err := json.Unmarshal(maxFileCreatedAtResponse.Body.Bytes(), &maxFileCreatedAt); err != nil {
+		t.Fatalf("decode max file created at: %v", err)
+	}
+	if maxFileCreatedAtResponse.Code != http.StatusOK || !maxFileCreatedAt.FileCreatedAt.Equal(latestFileCreatedAt) {
+		t.Fatalf("max file created at = status %d, %s; want %s", maxFileCreatedAtResponse.Code, maxFileCreatedAt.FileCreatedAt, latestFileCreatedAt)
+	}
+
 	mapResponse := performGameVideoRequest(handler, token, http.MethodGet, "/api/game-videos/map")
 	var titleMap map[string]string
 	if err := json.Unmarshal(mapResponse.Body.Bytes(), &titleMap); err != nil {
@@ -175,6 +233,40 @@ func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) 
 	}
 	if form.ID != 3 || form.VideoURL != "https://files.example.test/archive/videos/boss.mp4" {
 		t.Fatalf("game video = %+v; unexpected details", form)
+	}
+
+	createResponse := performGameVideoRequestWithBody(handler, token, http.MethodPost, "/api/game-videos",
+		`{"title":"New title","name":"Episode 3","fileName":"ep3.mp4","fileCreatedAt":"2024-04-05T06:07:08Z"}`)
+	if createResponse.Code != http.StatusCreated {
+		t.Fatalf("create status = %d, want %d; body=%s", createResponse.Code, http.StatusCreated, createResponse.Body)
+	}
+	var created Form
+	if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode created game video: %v", err)
+	}
+	if created.Title != "New title" || created.CreatedBy != 42 || created.UpdatedBy != 42 || created.VideoURL != "https://files.example.test/archive/videos/ep3.mp4" || created.FileCreatedAt != time.Date(2024, 4, 5, 6, 7, 8, 0, time.UTC) {
+		t.Fatalf("created game video = %+v", created)
+	}
+	updateResponse := performGameVideoRequestWithBody(handler, token, http.MethodPut, "/api/game-videos/4",
+		`{"title":"Changed title","name":"Changed episode","version":0}`)
+	if updateResponse.Code != http.StatusOK {
+		t.Fatalf("update status = %d, want %d; body=%s", updateResponse.Code, http.StatusOK, updateResponse.Body)
+	}
+	var updated Form
+	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
+		t.Fatalf("decode updated game video: %v", err)
+	}
+	if updated.Title != "Changed title" || updated.Name == nil || *updated.Name != "Changed episode" || updated.Version != 1 || updated.UpdatedBy != 42 || updated.FileName != "ep3.mp4" || updated.FileCreatedAt != time.Date(2024, 4, 5, 6, 7, 8, 0, time.UTC) {
+		t.Fatalf("updated game video = %+v", updated)
+	}
+	conflictResponse := performGameVideoRequestWithBody(handler, token, http.MethodPut, "/api/game-videos/4",
+		`{"title":"Changed again","version":0}`)
+	if conflictResponse.Code != http.StatusConflict {
+		t.Fatalf("version conflict status = %d, want %d", conflictResponse.Code, http.StatusConflict)
+	}
+	deleteResponse := performGameVideoRequest(handler, token, http.MethodDelete, "/api/game-videos/4")
+	if deleteResponse.Code != http.StatusNoContent {
+		t.Fatalf("delete status = %d, want %d", deleteResponse.Code, http.StatusNoContent)
 	}
 
 	notFoundResponse := performGameVideoRequest(handler, token, http.MethodGet, "/api/game-videos/999")
@@ -219,8 +311,15 @@ func TestGameVideoServiceRejectsInvalidConfig(t *testing.T) {
 }
 
 func performGameVideoRequest(handler http.Handler, token, method, path string) *httptest.ResponseRecorder {
-	request := httptest.NewRequest(method, path, strings.NewReader(""))
+	return performGameVideoRequestWithBody(handler, token, method, path, "")
+}
+
+func performGameVideoRequestWithBody(handler http.Handler, token, method, path, body string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Authorization", "Bearer "+token)
+	if body != "" {
+		request.Header.Set("Content-Type", "application/json")
+	}
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	return response

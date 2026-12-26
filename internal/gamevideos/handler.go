@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"hms/internal/auth"
@@ -27,11 +28,32 @@ type NamesInput struct {
 	Title shared.OptionalParam[string] `query:"title" doc:"Filter names by exact title"`
 }
 type NamesOutput struct{ Body []string }
+type MaxFileCreatedAtOutput struct {
+	Body struct {
+		FileCreatedAt *time.Time `json:"fileCreatedAt"`
+	}
+}
 type MapOutput struct{ Body map[int64]string }
 type GetInput struct {
 	ID int64 `path:"id" doc:"Game video ID"`
 }
 type GetOutput struct{ Body Form }
+type CreateInput struct {
+	Body struct {
+		Title         string    `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
+		Name          *string   `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
+		FileName      string    `json:"fileName" doc:"Video file name" minLength:"1" maxLength:"255"`
+		FileCreatedAt time.Time `json:"fileCreatedAt" doc:"File creation time"`
+	}
+}
+type UpdateInput struct {
+	ID   int64 `path:"id" doc:"Game video ID"`
+	Body struct {
+		Title   string  `json:"title" doc:"Game video title" minLength:"1" maxLength:"255"`
+		Name    *string `json:"name,omitempty" doc:"Optional game video name" maxLength:"255"`
+		Version int     `json:"version" doc:"Current entity version"`
+	}
+}
 
 func NewHandler(service *Service) *Handler {
 	return &Handler{service: service}
@@ -67,6 +89,15 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		Security:    security,
 	}, handler.names)
 	huma.Register(api, huma.Operation{
+		OperationID: "getMaxGameVideoFileCreatedAt",
+		Method:      http.MethodGet,
+		Path:        "/api/game-videos/max-file-created-at",
+		Summary:     "Get the maximum game video file creation time",
+		Tags:        []string{"Game Videos"},
+		Errors:      []int{401, 500, 503},
+		Security:    security,
+	}, handler.maxFileCreatedAt)
+	huma.Register(api, huma.Operation{
 		OperationID: "getGameVideoMap",
 		Method:      http.MethodGet,
 		Path:        "/api/game-videos/map",
@@ -93,6 +124,21 @@ func RegisterRoutes(api huma.API, handler *Handler) {
 		Errors:      []int{400, 401, 404, 500, 503},
 		Security:    security,
 	}, handler.get)
+	huma.Register(api, huma.Operation{
+		OperationID: "createGameVideo", Method: http.MethodPost, Path: "/api/game-videos",
+		Summary: "Create a game video", Tags: []string{"Game Videos"}, DefaultStatus: http.StatusCreated,
+		Errors: []int{400, 401, 500, 503}, Security: security,
+	}, handler.create)
+	huma.Register(api, huma.Operation{
+		OperationID: "updateGameVideo", Method: http.MethodPut, Path: "/api/game-videos/{id}",
+		Summary: "Update a game video", Tags: []string{"Game Videos"},
+		Errors: []int{400, 401, 404, 409, 500, 503}, Security: security,
+	}, handler.update)
+	huma.Register(api, huma.Operation{
+		OperationID: "deleteGameVideo", Method: http.MethodDelete, Path: "/api/game-videos/{id}",
+		Summary: "Delete a game video", Tags: []string{"Game Videos"}, DefaultStatus: http.StatusNoContent,
+		Errors: []int{400, 401, 404, 500, 503}, Security: security,
+	}, handler.delete)
 }
 
 func (h *Handler) list(ctx context.Context, request *ListInput) (*ListOutput, error) {
@@ -148,6 +194,22 @@ func (h *Handler) names(ctx context.Context, request *NamesInput) (*NamesOutput,
 	return &NamesOutput{Body: names}, nil
 }
 
+func (h *Handler) maxFileCreatedAt(ctx context.Context, _ *struct{}) (*MaxFileCreatedAtOutput, error) {
+	if _, err := authenticatedPrincipal(ctx); err != nil {
+		return nil, err
+	}
+	if h.service == nil {
+		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
+	}
+	value, err := h.service.MaxFileCreatedAt(ctx)
+	if err != nil {
+		return nil, gameVideoError(err)
+	}
+	output := &MaxFileCreatedAtOutput{}
+	output.Body.FileCreatedAt = value
+	return output, nil
+}
+
 func (h *Handler) gameVideoMap(ctx context.Context, _ *struct{}) (*MapOutput, error) {
 	if _, err := authenticatedPrincipal(ctx); err != nil {
 		return nil, err
@@ -190,6 +252,49 @@ func (h *Handler) get(ctx context.Context, request *GetInput) (*GetOutput, error
 	return &GetOutput{Body: item}, nil
 }
 
+func (h *Handler) create(ctx context.Context, request *CreateInput) (*GetOutput, error) {
+	principal, err := authenticatedPrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if h.service == nil {
+		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
+	}
+	item, err := h.service.Create(ctx, request.Body.Title, request.Body.Name, request.Body.FileName, request.Body.FileCreatedAt, principal.ID)
+	if err != nil {
+		return nil, gameVideoError(err)
+	}
+	return &GetOutput{Body: item}, nil
+}
+
+func (h *Handler) update(ctx context.Context, request *UpdateInput) (*GetOutput, error) {
+	principal, err := authenticatedPrincipal(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if h.service == nil {
+		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
+	}
+	item, err := h.service.Update(ctx, request.ID, request.Body.Title, request.Body.Name, request.Body.Version, principal.ID)
+	if err != nil {
+		return nil, gameVideoError(err)
+	}
+	return &GetOutput{Body: item}, nil
+}
+
+func (h *Handler) delete(ctx context.Context, request *GetInput) (*struct{}, error) {
+	if _, err := authenticatedPrincipal(ctx); err != nil {
+		return nil, err
+	}
+	if h.service == nil {
+		return nil, huma.Error503ServiceUnavailable("game video service is not configured")
+	}
+	if err := h.service.Delete(ctx, request.ID); err != nil {
+		return nil, gameVideoError(err)
+	}
+	return nil, nil
+}
+
 func authenticatedPrincipal(ctx context.Context) (auth.Principal, error) {
 	principal, ok := auth.PrincipalFromContext(ctx)
 	if !ok {
@@ -204,6 +309,8 @@ func gameVideoError(err error) error {
 		return huma.Error400BadRequest("invalid game video request")
 	case errors.Is(err, ErrGameVideoNotFound):
 		return huma.Error404NotFound("game video not found")
+	case errors.Is(err, ErrGameVideoVersionConflict):
+		return huma.Error409Conflict("game video has been updated; reload and retry")
 	default:
 		slog.Error("read game video", "err", err)
 		return huma.Error500InternalServerError("could not read game video")
