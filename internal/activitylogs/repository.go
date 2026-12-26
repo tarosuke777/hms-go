@@ -188,7 +188,7 @@ func (r *SQLRepository) TargetExists(ctx context.Context, targetType string, tar
 		err := r.db.QueryRowContext(ctx, query, targetID, ownerID).Scan(&exists)
 		return exists, err
 	case TargetTypeGameVideo:
-		query = "SELECT EXISTS(SELECT 1 FROM v_game_videos WHERE id = ?)"
+		query = "SELECT EXISTS(SELECT 1 FROM game_videos WHERE id = ?)"
 		err := r.db.QueryRowContext(ctx, query, targetID).Scan(&exists)
 		return exists, err
 	default:

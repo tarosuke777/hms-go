@@ -65,6 +65,38 @@ func (r *testRepository) FindByID(_ context.Context, id int64) (GameVideo, error
 	return GameVideo{}, ErrGameVideoNotFound
 }
 
+func (r *testRepository) Create(_ context.Context, title string, name *string, fileName string, userID int) (GameVideo, error) {
+	item := GameVideo{ID: int64(len(r.items) + 1), Title: title, Name: name, FileName: fileName, CreatedBy: userID, UpdatedBy: userID}
+	r.items = append(r.items, item)
+	return item, nil
+}
+
+func (r *testRepository) Update(_ context.Context, id int64, title string, name *string, fileName string, version, userID int) (GameVideo, error) {
+	for i := range r.items {
+		item := &r.items[i]
+		if item.ID != id {
+			continue
+		}
+		if item.Version != version {
+			return GameVideo{}, ErrGameVideoVersionConflict
+		}
+		item.Title, item.Name, item.FileName = title, name, fileName
+		item.UpdatedBy, item.Version = userID, item.Version+1
+		return *item, nil
+	}
+	return GameVideo{}, ErrGameVideoNotFound
+}
+
+func (r *testRepository) Delete(_ context.Context, id int64) error {
+	for i, item := range r.items {
+		if item.ID == id {
+			r.items = append(r.items[:i], r.items[i+1:]...)
+			return nil
+		}
+	}
+	return ErrGameVideoNotFound
+}
+
 type testPrincipalRepository struct{}
 
 func (testPrincipalRepository) FindPrincipalByName(_ context.Context, name string) (auth.Principal, error) {
@@ -177,6 +209,40 @@ func TestGameVideoAPIIncludesGeneratedVideoURLAndServiceEndpoints(t *testing.T) 
 		t.Fatalf("game video = %+v; unexpected details", form)
 	}
 
+	createResponse := performGameVideoRequestWithBody(handler, token, http.MethodPost, "/api/game-videos",
+		`{"title":"New title","name":"Episode 3","fileName":"ep3.mp4"}`)
+	if createResponse.Code != http.StatusCreated {
+		t.Fatalf("create status = %d, want %d; body=%s", createResponse.Code, http.StatusCreated, createResponse.Body)
+	}
+	var created Form
+	if err := json.Unmarshal(createResponse.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode created game video: %v", err)
+	}
+	if created.Title != "New title" || created.CreatedBy != 42 || created.UpdatedBy != 42 || created.VideoURL != "https://files.example.test/archive/videos/ep3.mp4" {
+		t.Fatalf("created game video = %+v", created)
+	}
+	updateResponse := performGameVideoRequestWithBody(handler, token, http.MethodPut, "/api/game-videos/4",
+		`{"title":"Changed title","fileName":"changed.mp4","version":0}`)
+	if updateResponse.Code != http.StatusOK {
+		t.Fatalf("update status = %d, want %d; body=%s", updateResponse.Code, http.StatusOK, updateResponse.Body)
+	}
+	var updated Form
+	if err := json.Unmarshal(updateResponse.Body.Bytes(), &updated); err != nil {
+		t.Fatalf("decode updated game video: %v", err)
+	}
+	if updated.Title != "Changed title" || updated.Version != 1 || updated.UpdatedBy != 42 {
+		t.Fatalf("updated game video = %+v", updated)
+	}
+	conflictResponse := performGameVideoRequestWithBody(handler, token, http.MethodPut, "/api/game-videos/4",
+		`{"title":"Changed again","fileName":"changed.mp4","version":0}`)
+	if conflictResponse.Code != http.StatusConflict {
+		t.Fatalf("version conflict status = %d, want %d", conflictResponse.Code, http.StatusConflict)
+	}
+	deleteResponse := performGameVideoRequest(handler, token, http.MethodDelete, "/api/game-videos/4")
+	if deleteResponse.Code != http.StatusNoContent {
+		t.Fatalf("delete status = %d, want %d", deleteResponse.Code, http.StatusNoContent)
+	}
+
 	notFoundResponse := performGameVideoRequest(handler, token, http.MethodGet, "/api/game-videos/999")
 	if notFoundResponse.Code != http.StatusNotFound {
 		t.Fatalf("not found status = %d, want %d", notFoundResponse.Code, http.StatusNotFound)
@@ -219,8 +285,15 @@ func TestGameVideoServiceRejectsInvalidConfig(t *testing.T) {
 }
 
 func performGameVideoRequest(handler http.Handler, token, method, path string) *httptest.ResponseRecorder {
-	request := httptest.NewRequest(method, path, strings.NewReader(""))
+	return performGameVideoRequestWithBody(handler, token, method, path, "")
+}
+
+func performGameVideoRequestWithBody(handler http.Handler, token, method, path, body string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	request.Header.Set("Authorization", "Bearer "+token)
+	if body != "" {
+		request.Header.Set("Content-Type", "application/json")
+	}
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	return response
