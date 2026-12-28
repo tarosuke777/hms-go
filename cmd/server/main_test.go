@@ -22,6 +22,7 @@ import (
 	"hms/internal/companies"
 	"hms/internal/diaries"
 	"hms/internal/gamevideos"
+	"hms/internal/images"
 	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/servicelinks"
@@ -72,6 +73,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		artists.NewHandler(nil),
 		casts.NewHandler(nil),
 		movies.NewHandler(nil),
+		images.NewHandler(nil),
 		gamevideos.NewHandler(nil),
 		music.NewHandler(nil),
 		authors.NewHandler(nil),
