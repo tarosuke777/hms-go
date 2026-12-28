@@ -12,11 +12,14 @@ var ErrInvalidImage = errors.New("invalid image")
 type Service struct{ repository Repository }
 
 func NewService(repository Repository) *Service { return &Service{repository: repository} }
-func (s *Service) List(ctx context.Context, ownerID int) ([]Image, error) {
+func (s *Service) List(ctx context.Context, genre *string, ownerID int) ([]Image, error) {
 	if ownerID <= 0 {
 		return nil, ErrInvalidImage
 	}
-	return s.repository.ListByOwner(ctx, ownerID)
+	if genre != nil && *genre != "photo" && *genre != "illust" {
+		return nil, ErrInvalidImage
+	}
+	return s.repository.ListByOwner(ctx, ownerID, genre)
 }
 func (s *Service) Get(ctx context.Context, id, ownerID int) (Image, error) {
 	if id <= 0 || ownerID <= 0 {

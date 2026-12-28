@@ -16,10 +16,10 @@ import (
 
 type testRepository struct{ items []Image }
 
-func (r *testRepository) ListByOwner(_ context.Context, ownerID int) ([]Image, error) {
+func (r *testRepository) ListByOwner(_ context.Context, ownerID int, genre *string) ([]Image, error) {
 	result := make([]Image, 0)
 	for _, item := range r.items {
-		if item.CreatedBy == ownerID {
+		if item.CreatedBy == ownerID && (genre == nil || item.Genre != nil && *item.Genre == *genre) {
 			result = append(result, item)
 		}
 	}
@@ -71,7 +71,7 @@ func (testPrincipalRepository) FindPrincipalByName(_ context.Context, name strin
 
 func TestImageAPIsAreAuthenticatedScopedAndUpdateOnlyMetadata(t *testing.T) {
 	photo, illust := "photo", "illust"
-	repository := &testRepository{items: []Image{{ID: 1, Genre: &photo, FileName: "photo.jpg", CreatedBy: 42}, {ID: 2, Genre: &illust, FileName: "other.png", CreatedBy: 99}}}
+	repository := &testRepository{items: []Image{{ID: 1, Genre: &photo, FileName: "photo.jpg", CreatedBy: 42}, {ID: 2, Genre: &illust, FileName: "drawing.png", CreatedBy: 42}, {ID: 3, Genre: &illust, FileName: "other.png", CreatedBy: 99}}}
 	mux := http.NewServeMux()
 	api := humago.New(mux, huma.DefaultConfig("Test API", "1.0.0"))
 	RegisterRoutes(api, NewHandler(NewService(repository)))
@@ -102,10 +102,24 @@ func TestImageAPIsAreAuthenticatedScopedAndUpdateOnlyMetadata(t *testing.T) {
 	if err := json.Unmarshal(listResponse.Body.Bytes(), &listed); err != nil {
 		t.Fatal(err)
 	}
-	if len(listed) != 1 || listed[0].ID != 1 {
-		t.Fatalf("list = %+v, want owner's image", listed)
+	if len(listed) != 2 || listed[0].ID != 1 || listed[1].ID != 2 {
+		t.Fatalf("list = %+v, want both owned images", listed)
 	}
-	if response := request(http.MethodGet, "/api/images/2", ""); response.Code != http.StatusNotFound {
+	if response := request(http.MethodGet, "/api/images?genre=illust", ""); response.Code != http.StatusOK {
+		t.Fatalf("filtered list status = %d; body=%s", response.Code, response.Body)
+	} else {
+		var filtered []ImageResponse
+		if err := json.Unmarshal(response.Body.Bytes(), &filtered); err != nil {
+			t.Fatal(err)
+		}
+		if len(filtered) != 1 || filtered[0].ID != 2 {
+			t.Fatalf("filtered list = %+v, want owned illust 2", filtered)
+		}
+	}
+	if response := request(http.MethodGet, "/api/images?genre=video", ""); response.Code != http.StatusBadRequest {
+		t.Fatalf("invalid filter status = %d, want 400; body=%s", response.Code, response.Body)
+	}
+	if response := request(http.MethodGet, "/api/images/3", ""); response.Code != http.StatusNotFound {
 		t.Fatalf("foreign image status = %d, want 404", response.Code)
 	}
 	if response := request(http.MethodPost, "/api/images", `{"genre":"photo","name":"Portrait","fileName":"portrait.jpg"}`); response.Code != http.StatusCreated {

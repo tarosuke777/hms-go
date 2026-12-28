@@ -9,10 +9,13 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"hms/internal/auth"
+	"hms/internal/shared"
 )
 
 type Handler struct{ service *Service }
-type ListInput struct{}
+type ListInput struct {
+	Genre shared.OptionalParam[string] `query:"genre" doc:"Filter by image genre: photo or illust"`
+}
 type GetInput struct {
 	ID int `path:"id" doc:"Image ID"`
 }
@@ -48,13 +51,13 @@ type ImageOutput struct{ Body ImageResponse }
 func NewHandler(service *Service) *Handler { return &Handler{service: service} }
 func RegisterRoutes(api huma.API, handler *Handler) {
 	security := []map[string][]string{{"bearerAuth": {}}}
-	huma.Register(api, huma.Operation{OperationID: "listImages", Method: http.MethodGet, Path: "/api/images", Summary: "List the authenticated user's images", Tags: []string{"Images"}, Errors: []int{401, 500, 503}, Security: security}, handler.list)
+	huma.Register(api, huma.Operation{OperationID: "listImages", Method: http.MethodGet, Path: "/api/images", Summary: "List the authenticated user's images, optionally filtered by genre", Tags: []string{"Images"}, Errors: []int{400, 401, 500, 503}, Security: security}, handler.list)
 	huma.Register(api, huma.Operation{OperationID: "getImage", Method: http.MethodGet, Path: "/api/images/{id}", Summary: "Get an image owned by the authenticated user", Tags: []string{"Images"}, Errors: []int{400, 401, 404, 500, 503}, Security: security}, handler.get)
 	huma.Register(api, huma.Operation{OperationID: "createImage", Method: http.MethodPost, Path: "/api/images", Summary: "Register an image for the authenticated user", Tags: []string{"Images"}, DefaultStatus: http.StatusCreated, Errors: []int{400, 401, 500, 503}, Security: security}, handler.create)
 	huma.Register(api, huma.Operation{OperationID: "updateImage", Method: http.MethodPut, Path: "/api/images/{id}", Summary: "Update an image genre and name", Tags: []string{"Images"}, Errors: []int{400, 401, 404, 409, 500, 503}, Security: security}, handler.update)
 	huma.Register(api, huma.Operation{OperationID: "deleteImage", Method: http.MethodDelete, Path: "/api/images/{id}", Summary: "Delete an image owned by the authenticated user", Tags: []string{"Images"}, DefaultStatus: http.StatusNoContent, Errors: []int{400, 401, 404, 500, 503}, Security: security}, handler.delete)
 }
-func (h *Handler) list(ctx context.Context, _ *ListInput) (*ListOutput, error) {
+func (h *Handler) list(ctx context.Context, req *ListInput) (*ListOutput, error) {
 	p, ok := auth.PrincipalFromContext(ctx)
 	if !ok {
 		return nil, huma.Error401Unauthorized("valid access token required")
@@ -62,8 +65,15 @@ func (h *Handler) list(ctx context.Context, _ *ListInput) (*ListOutput, error) {
 	if h.service == nil {
 		return nil, huma.Error503ServiceUnavailable("image service is not configured")
 	}
-	items, err := h.service.List(ctx, p.ID)
+	var genre *string
+	if req.Genre.IsSet {
+		genre = &req.Genre.Value
+	}
+	items, err := h.service.List(ctx, genre, p.ID)
 	if err != nil {
+		if errors.Is(err, ErrInvalidImage) {
+			return nil, huma.Error400BadRequest("invalid image genre")
+		}
 		slog.Error("list images", "err", err)
 		return nil, huma.Error500InternalServerError("could not list images")
 	}
