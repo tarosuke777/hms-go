@@ -26,7 +26,7 @@ type Image struct {
 }
 
 type Repository interface {
-	ListByOwner(context.Context, int) ([]Image, error)
+	ListByOwner(context.Context, int, *string) ([]Image, error)
 	FindByIDAndOwner(context.Context, int, int) (Image, error)
 	Create(context.Context, string, *string, *string, int) (Image, error)
 	Update(context.Context, int, *string, *string, int, int) (Image, error)
@@ -37,8 +37,15 @@ type SQLRepository struct{ db *sql.DB }
 
 func NewSQLRepository(db *sql.DB) *SQLRepository { return &SQLRepository{db: db} }
 
-func (r *SQLRepository) ListByOwner(ctx context.Context, ownerID int) ([]Image, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id, genre, name, file_name, created_at, updated_at, created_by, updated_by, version FROM images WHERE created_by = ? ORDER BY id`, ownerID)
+func (r *SQLRepository) ListByOwner(ctx context.Context, ownerID int, genre *string) ([]Image, error) {
+	query := `SELECT id, genre, name, file_name, created_at, updated_at, created_by, updated_by, version FROM images WHERE created_by = ?`
+	args := []any{ownerID}
+	if genre != nil {
+		query += ` AND genre = ?`
+		args = append(args, *genre)
+	}
+	query += ` ORDER BY id`
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list images by owner: %w", err)
 	}
