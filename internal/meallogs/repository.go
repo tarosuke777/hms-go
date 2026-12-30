@@ -12,7 +12,7 @@ type MealLog struct {
 	ID          int        `json:"id"`
 	EatenDate   string     `json:"eatenDate"`
 	EatenAt     *time.Time `json:"eatenAt"`
-	MealType    *string    `json:"mealType"`
+	MealType    *string    `json:"mealType" doc:"Meal type" enum:"breakfast,lunch,dinner,snack"`
 	FoodID      int        `json:"foodId"`
 	IsEstimated bool       `json:"isEstimated"`
 	Note        *string    `json:"note"`
