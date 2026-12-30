@@ -9,18 +9,16 @@ import (
 )
 
 type MealLog struct {
-	ID          int        `json:"id"`
-	EatenDate   string     `json:"eatenDate"`
-	EatenAt     *time.Time `json:"eatenAt"`
-	MealType    *string    `json:"mealType" doc:"Meal type" enum:"breakfast,lunch,dinner,snack"`
-	FoodID      int        `json:"foodId"`
-	IsEstimated bool       `json:"isEstimated"`
-	Note        *string    `json:"note"`
-	CreatedAt   time.Time  `json:"createdAt"`
-	UpdatedAt   time.Time  `json:"updatedAt"`
-	CreatedBy   int        `json:"createdBy"`
-	UpdatedBy   int        `json:"updatedBy"`
-	Version     int        `json:"version"`
+	ID        int       `json:"id"`
+	EatenDate string    `json:"eatenDate"`
+	MealType  *string   `json:"mealType" doc:"Meal type" enum:"breakfast,lunch,dinner,snack"`
+	FoodID    int       `json:"foodId"`
+	Note      *string   `json:"note"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+	CreatedBy int       `json:"createdBy"`
+	UpdatedBy int       `json:"updatedBy"`
+	Version   int       `json:"version"`
 }
 type Repository interface {
 	List(context.Context, int, *string) ([]MealLog, error)
@@ -32,20 +30,16 @@ type SQLRepository struct{ db *sql.DB }
 
 func NewSQLRepository(db *sql.DB) *SQLRepository { return &SQLRepository{db} }
 
-const cols = `id,eaten_date,eaten_at,meal_type,food_id,is_estimated,note,created_at,updated_at,created_by,updated_by,version`
+const cols = `id,eaten_date,meal_type,food_id,note,created_at,updated_at,created_by,updated_by,version`
 
 func scan(row interface{ Scan(...any) error }) (m MealLog, err error) {
 	var d time.Time
-	var at sql.NullTime
 	var typ, note sql.NullString
-	err = row.Scan(&m.ID, &d, &at, &typ, &m.FoodID, &m.IsEstimated, &note, &m.CreatedAt, &m.UpdatedAt, &m.CreatedBy, &m.UpdatedBy, &m.Version)
+	err = row.Scan(&m.ID, &d, &typ, &m.FoodID, &note, &m.CreatedAt, &m.UpdatedAt, &m.CreatedBy, &m.UpdatedBy, &m.Version)
 	if err != nil {
 		return
 	}
 	m.EatenDate = d.Format("2006-01-02")
-	if at.Valid {
-		m.EatenAt = &at.Time
-	}
 	if typ.Valid {
 		m.MealType = &typ.String
 	}
@@ -86,7 +80,7 @@ func (r *SQLRepository) Get(c context.Context, id, u int) (MealLog, error) {
 }
 func (r *SQLRepository) Save(c context.Context, m MealLog, u int) (MealLog, error) {
 	if m.ID == 0 {
-		res, e := r.db.ExecContext(c, "INSERT INTO meal_logs(eaten_date,eaten_at,meal_type,food_id,is_estimated,note,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?)", m.EatenDate, m.EatenAt, m.MealType, m.FoodID, m.IsEstimated, m.Note, u, u)
+		res, e := r.db.ExecContext(c, "INSERT INTO meal_logs(eaten_date,meal_type,food_id,note,created_by,updated_by) VALUES(?,?,?,?,?,?)", m.EatenDate, m.MealType, m.FoodID, m.Note, u, u)
 		if e != nil {
 			return MealLog{}, fmt.Errorf("insert meal log: %w", e)
 		}
@@ -96,7 +90,7 @@ func (r *SQLRepository) Save(c context.Context, m MealLog, u int) (MealLog, erro
 		}
 		return r.Get(c, int(id), u)
 	}
-	res, e := r.db.ExecContext(c, "UPDATE meal_logs SET eaten_date=?,eaten_at=?,meal_type=?,food_id=?,is_estimated=?,note=?,updated_at=CURRENT_TIMESTAMP(6),updated_by=?,version=version+1 WHERE id=? AND created_by=? AND version=?", m.EatenDate, m.EatenAt, m.MealType, m.FoodID, m.IsEstimated, m.Note, u, m.ID, u, m.Version)
+	res, e := r.db.ExecContext(c, "UPDATE meal_logs SET eaten_date=?,meal_type=?,food_id=?,note=?,updated_at=CURRENT_TIMESTAMP(6),updated_by=?,version=version+1 WHERE id=? AND created_by=? AND version=?", m.EatenDate, m.MealType, m.FoodID, m.Note, u, m.ID, u, m.Version)
 	if e != nil {
 		return MealLog{}, e
 	}

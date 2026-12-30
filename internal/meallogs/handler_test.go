@@ -99,7 +99,7 @@ func TestMealLogAPIsAreAuthenticatedAndOwnerScoped(t *testing.T) {
 	if response.Code != http.StatusNotFound {
 		t.Fatalf("foreign get status=%d body=%s", response.Code, response.Body)
 	}
-	response = performMealLogRequest(handler, token, http.MethodPost, "/api/meal-logs", `{"eatenDate":"2026-12-30","foodId":13,"mealType":"dinner","isEstimated":true,"note":"sample"}`)
+	response = performMealLogRequest(handler, token, http.MethodPost, "/api/meal-logs", `{"eatenDate":"2026-12-30","foodId":13,"mealType":"dinner","note":"sample"}`)
 	if response.Code != http.StatusCreated {
 		t.Fatalf("create status=%d body=%s", response.Code, response.Body)
 	}
@@ -107,17 +107,17 @@ func TestMealLogAPIsAreAuthenticatedAndOwnerScoped(t *testing.T) {
 		t.Fatalf("created meal log=%+v", created)
 	}
 	for _, mealType := range []string{"breakfast", "lunch", "dinner", "snack"} {
-		response = performMealLogRequest(handler, token, http.MethodPost, "/api/meal-logs", `{"eatenDate":"2026-12-30","foodId":13,"mealType":"`+mealType+`","isEstimated":false}`)
+		response = performMealLogRequest(handler, token, http.MethodPost, "/api/meal-logs", `{"eatenDate":"2026-12-30","foodId":13,"mealType":"`+mealType+`"}`)
 		if response.Code != http.StatusCreated {
 			t.Errorf("create with mealType %q status=%d body=%s", mealType, response.Code, response.Body)
 		}
 	}
 	count := len(repository.logs)
-	response = performMealLogRequest(handler, token, http.MethodPost, "/api/meal-logs", `{"eatenDate":"2026-12-30","foodId":13,"mealType":"brunch","isEstimated":false}`)
+	response = performMealLogRequest(handler, token, http.MethodPost, "/api/meal-logs", `{"eatenDate":"2026-12-30","foodId":13,"mealType":"brunch"}`)
 	if response.Code != http.StatusUnprocessableEntity || len(repository.logs) != count {
 		t.Fatalf("invalid meal type status=%d logs=%d want status=422 logs=%d", response.Code, len(repository.logs), count)
 	}
-	response = performMealLogRequest(handler, token, http.MethodPut, "/api/meal-logs/1", `{"eatenDate":"2026-12-29","foodId":14,"mealType":"breakfast","isEstimated":false,"version":0}`)
+	response = performMealLogRequest(handler, token, http.MethodPut, "/api/meal-logs/1", `{"eatenDate":"2026-12-29","foodId":14,"mealType":"breakfast","version":0}`)
 	if response.Code != http.StatusOK {
 		t.Fatalf("update status=%d body=%s", response.Code, response.Body)
 	}

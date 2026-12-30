@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"hms/internal/auth"
@@ -23,13 +22,11 @@ type pathIn struct {
 	ID int `path:"id"`
 }
 type mealFields struct {
-	EatenDate   string     `json:"eatenDate"`
-	EatenAt     *time.Time `json:"eatenAt,omitempty"`
-	MealType    *string    `json:"mealType,omitempty" doc:"Meal type" enum:"breakfast,lunch,dinner,snack"`
-	FoodID      int        `json:"foodId"`
-	IsEstimated bool       `json:"isEstimated"`
-	Note        *string    `json:"note,omitempty"`
-	Version     int        `json:"version,omitempty"`
+	EatenDate string  `json:"eatenDate"`
+	MealType  *string `json:"mealType,omitempty" doc:"Meal type" enum:"breakfast,lunch,dinner,snack"`
+	FoodID    int     `json:"foodId"`
+	Note      *string `json:"note,omitempty"`
+	Version   int     `json:"version,omitempty"`
 }
 type bodyIn struct{ Body mealFields }
 type updateIn struct {
@@ -84,7 +81,7 @@ func (h *Handler) get(c context.Context, in *pathIn) (*out, error) {
 	return &out{v}, nil
 }
 func makeMeal(b mealFields) MealLog {
-	return MealLog{EatenDate: b.EatenDate, EatenAt: b.EatenAt, MealType: b.MealType, FoodID: b.FoodID, IsEstimated: b.IsEstimated, Note: b.Note, Version: b.Version}
+	return MealLog{EatenDate: b.EatenDate, MealType: b.MealType, FoodID: b.FoodID, Note: b.Note, Version: b.Version}
 }
 func (h *Handler) create(c context.Context, in *bodyIn) (*out, error) {
 	u, e := h.user(c)
