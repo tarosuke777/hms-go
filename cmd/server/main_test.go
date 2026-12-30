@@ -21,8 +21,10 @@ import (
 	"hms/internal/codinglogs"
 	"hms/internal/companies"
 	"hms/internal/diaries"
+	"hms/internal/foods"
 	"hms/internal/gamevideos"
 	"hms/internal/images"
+	"hms/internal/meallogs"
 	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/servicelinks"
@@ -85,6 +87,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		tasks.NewHandler(nil),
 		codinglogs.NewHandler(nil),
 		diaries.NewHandler(nil),
+		foods.NewHandler(nil),
+		meallogs.NewHandler(nil),
 		activitylogs.NewHandler(nil),
 		businesses.NewHandler(nil),
 		servicelinks.NewHandler(nil),
@@ -147,6 +151,10 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/books/{id}":                {"get", "put", "delete"},
 		"/api/book-reading-logs":         {"get", "post"},
 		"/api/book-reading-logs/{id}":    {"get", "put", "delete"},
+		"/api/foods":                     {"get", "post"},
+		"/api/foods/{id}":                {"get", "put", "delete"},
+		"/api/meal-logs":                 {"get", "post"},
+		"/api/meal-logs/{id}":            {"get", "put", "delete"},
 		"/api/training-menus":            {"get", "post"},
 		"/api/training-menus/{id}":       {"get", "put", "delete"},
 		"/api/trainings":                 {"get", "post"},
