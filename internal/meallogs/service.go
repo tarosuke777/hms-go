@@ -3,7 +3,6 @@ package meallogs
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -12,6 +11,13 @@ var (
 	ErrInvalid  = errors.New("invalid meal log")
 	ErrNotFound = errors.New("meal log not found")
 	ErrConflict = errors.New("meal log version conflict")
+)
+
+const (
+	MealTypeBreakfast = "breakfast"
+	MealTypeLunch     = "lunch"
+	MealTypeDinner    = "dinner"
+	MealTypeSnack     = "snack"
 )
 
 type Service struct{ r Repository }
@@ -39,13 +45,22 @@ func (s *Service) Save(c context.Context, m MealLog, u int) (MealLog, error) {
 	if u <= 0 || e != nil || d.Format("2006-01-02") != m.EatenDate || m.FoodID <= 0 || m.Version < 0 {
 		return MealLog{}, ErrInvalid
 	}
-	if m.MealType != nil && (strings.TrimSpace(*m.MealType) == "" || utf8.RuneCountInString(*m.MealType) > 20) {
+	if m.MealType != nil && !isValidMealType(*m.MealType) {
 		return MealLog{}, ErrInvalid
 	}
 	if m.Note != nil && utf8.RuneCountInString(*m.Note) > 255 {
 		return MealLog{}, ErrInvalid
 	}
 	return s.r.Save(c, m, u)
+}
+
+func isValidMealType(value string) bool {
+	switch value {
+	case MealTypeBreakfast, MealTypeLunch, MealTypeDinner, MealTypeSnack:
+		return true
+	default:
+		return false
+	}
 }
 func (s *Service) Delete(c context.Context, id, u int) error {
 	if id <= 0 || u <= 0 {

@@ -25,7 +25,7 @@ type pathIn struct {
 type mealFields struct {
 	EatenDate   string     `json:"eatenDate"`
 	EatenAt     *time.Time `json:"eatenAt,omitempty"`
-	MealType    *string    `json:"mealType,omitempty"`
+	MealType    *string    `json:"mealType,omitempty" doc:"Meal type" enum:"breakfast,lunch,dinner,snack"`
 	FoodID      int        `json:"foodId"`
 	IsEstimated bool       `json:"isEstimated"`
 	Note        *string    `json:"note,omitempty"`
