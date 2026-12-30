@@ -27,8 +27,10 @@ import (
 	"hms/internal/companies"
 	"hms/internal/diaries"
 	"hms/internal/docs"
+	"hms/internal/foods"
 	"hms/internal/gamevideos"
 	"hms/internal/images"
+	"hms/internal/meallogs"
 	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/servicelinks"
@@ -131,6 +133,8 @@ func run() error {
 	codingLogRepository := codinglogs.NewSQLRepository(db)
 	codingLogHandler := codinglogs.NewHandler(codinglogs.NewService(codingLogRepository))
 	diaryHandler := diaries.NewHandler(diaries.NewService(diaries.NewSQLRepository(db)))
+	foodHandler := foods.NewHandler(foods.NewService(foods.NewSQLRepository(db)))
+	mealLogHandler := meallogs.NewHandler(meallogs.NewService(meallogs.NewSQLRepository(db)))
 
 	server := &http.Server{
 		Addr: ":8080",
@@ -156,6 +160,8 @@ func run() error {
 			"/api/activity-log-target-types",
 			"/api/coding-logs",
 			"/api/diaries",
+			"/api/foods",
+			"/api/meal-logs",
 			"/api/auth/passkeys/registration",
 			"/api/auth/passkeys/credentials",
 		)(issuer.RequireAdmin(authUsers)(newRouter(
@@ -177,6 +183,8 @@ func run() error {
 			taskHandler,
 			codingLogHandler,
 			diaryHandler,
+			foodHandler,
+			mealLogHandler,
 			activityLogHandler,
 			businessHandler,
 			serviceLinkHandler,
@@ -209,6 +217,8 @@ func newRouter(
 	taskHandler *tasks.Handler,
 	codingLogHandler *codinglogs.Handler,
 	diaryHandler *diaries.Handler,
+	foodHandler *foods.Handler,
+	mealLogHandler *meallogs.Handler,
 	activityLogHandler *activitylogs.Handler,
 	businessHandler *businesses.Handler,
 	serviceLinkHandler *servicelinks.Handler,
@@ -246,6 +256,8 @@ func newRouter(
 	tasks.RegisterRoutes(api, taskHandler)
 	codinglogs.RegisterRoutes(api, codingLogHandler)
 	diaries.RegisterRoutes(api, diaryHandler)
+	foods.RegisterRoutes(api, foodHandler)
+	meallogs.RegisterRoutes(api, mealLogHandler)
 	if activityLogHandler != nil {
 		activitylogs.RegisterRoutes(api, activityLogHandler)
 	}
