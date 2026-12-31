@@ -18,6 +18,10 @@ func NewHandler(s *Service) *Handler { return &Handler{s} }
 type listIn struct {
 	Date shared.OptionalParam[string] `query:"eatenDate"`
 }
+type dailySummaryIn struct {
+	StartDate shared.OptionalParam[string] `query:"startDate" doc:"Inclusive start date (YYYY-MM-DD)"`
+	EndDate   shared.OptionalParam[string] `query:"endDate" doc:"Inclusive end date (YYYY-MM-DD)"`
+}
 type pathIn struct {
 	ID int `path:"id"`
 }
@@ -35,10 +39,12 @@ type updateIn struct {
 }
 type out struct{ Body MealLog }
 type listOut struct{ Body []MealLog }
+type dailySummaryOut struct{ Body []DailyNutritionSummary }
 
 func RegisterRoutes(api huma.API, h *Handler) {
 	sec := []map[string][]string{{"bearerAuth": {}}}
 	huma.Register(api, huma.Operation{OperationID: "listMealLogs", Method: http.MethodGet, Path: "/api/meal-logs", Tags: []string{"Meal Logs"}, Security: sec}, h.list)
+	huma.Register(api, huma.Operation{OperationID: "listMealLogDailySummary", Method: http.MethodGet, Path: "/api/meal-logs/daily-summary", Summary: "Aggregate daily nutrition totals from meal logs", Tags: []string{"Meal Logs"}, Security: sec}, h.dailySummary)
 	huma.Register(api, huma.Operation{OperationID: "getMealLog", Method: http.MethodGet, Path: "/api/meal-logs/{id}", Tags: []string{"Meal Logs"}, Security: sec}, h.get)
 	huma.Register(api, huma.Operation{OperationID: "createMealLog", Method: http.MethodPost, Path: "/api/meal-logs", Tags: []string{"Meal Logs"}, Security: sec, DefaultStatus: http.StatusCreated}, h.create)
 	huma.Register(api, huma.Operation{OperationID: "updateMealLog", Method: http.MethodPut, Path: "/api/meal-logs/{id}", Tags: []string{"Meal Logs"}, Security: sec}, h.update)
@@ -68,6 +74,24 @@ func (h *Handler) list(c context.Context, in *listIn) (*listOut, error) {
 		return nil, mealError(e)
 	}
 	return &listOut{v}, nil
+}
+func (h *Handler) dailySummary(c context.Context, in *dailySummaryIn) (*dailySummaryOut, error) {
+	u, e := h.user(c)
+	if e != nil {
+		return nil, e
+	}
+	var startDate, endDate *string
+	if in.StartDate.IsSet {
+		startDate = &in.StartDate.Value
+	}
+	if in.EndDate.IsSet {
+		endDate = &in.EndDate.Value
+	}
+	v, e := h.s.DailySummary(c, u, startDate, endDate)
+	if e != nil {
+		return nil, mealError(e)
+	}
+	return &dailySummaryOut{v}, nil
 }
 func (h *Handler) get(c context.Context, in *pathIn) (*out, error) {
 	u, e := h.user(c)

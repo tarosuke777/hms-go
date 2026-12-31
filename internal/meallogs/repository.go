@@ -20,8 +20,16 @@ type MealLog struct {
 	UpdatedBy int       `json:"updatedBy"`
 	Version   int       `json:"version"`
 }
+type DailyNutritionSummary struct {
+	EatenDate    string  `json:"eatenDate"`
+	CaloriesKcal float64 `json:"caloriesKcal"`
+	ProteinG     float64 `json:"proteinG"`
+	FatG         float64 `json:"fatG"`
+	CarbsG       float64 `json:"carbsG"`
+}
 type Repository interface {
 	List(context.Context, int, *string) ([]MealLog, error)
+	DailySummary(context.Context, int, *string, *string) ([]DailyNutritionSummary, error)
 	Get(context.Context, int, int) (MealLog, error)
 	Save(context.Context, MealLog, int) (MealLog, error)
 	Delete(context.Context, int, int) error
@@ -68,6 +76,42 @@ func (r *SQLRepository) List(c context.Context, u int, d *string) ([]MealLog, er
 			return nil, e
 		}
 		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+func (r *SQLRepository) DailySummary(c context.Context, u int, startDate, endDate *string) ([]DailyNutritionSummary, error) {
+	q := `SELECT m.eaten_date,
+		COALESCE(SUM(f.calories_kcal), 0),
+		COALESCE(SUM(f.protein_g), 0),
+		COALESCE(SUM(f.fat_g), 0),
+		COALESCE(SUM(f.carbs_g), 0)
+		FROM meal_logs m
+		INNER JOIN foods f ON f.id = m.food_id
+		WHERE m.created_by=?`
+	a := []any{u}
+	if startDate != nil {
+		q += " AND m.eaten_date>=?"
+		a = append(a, *startDate)
+	}
+	if endDate != nil {
+		q += " AND m.eaten_date<=?"
+		a = append(a, *endDate)
+	}
+	q += " GROUP BY m.eaten_date ORDER BY m.eaten_date DESC"
+	rows, e := r.db.QueryContext(c, q, a...)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	out := []DailyNutritionSummary{}
+	for rows.Next() {
+		var d time.Time
+		var item DailyNutritionSummary
+		if e := rows.Scan(&d, &item.CaloriesKcal, &item.ProteinG, &item.FatG, &item.CarbsG); e != nil {
+			return nil, e
+		}
+		item.EatenDate = d.Format("2006-01-02")
+		out = append(out, item)
 	}
 	return out, rows.Err()
 }
