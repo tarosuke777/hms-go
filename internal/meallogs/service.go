@@ -34,6 +34,25 @@ func (s *Service) List(c context.Context, u int, d *string) ([]MealLog, error) {
 	}
 	return s.r.List(c, u, d)
 }
+func (s *Service) DailySummary(c context.Context, u int, startDate, endDate *string) ([]DailyNutritionSummary, error) {
+	if u <= 0 {
+		return nil, ErrInvalid
+	}
+	if startDate != nil && !isValidDate(*startDate) {
+		return nil, ErrInvalid
+	}
+	if endDate != nil && !isValidDate(*endDate) {
+		return nil, ErrInvalid
+	}
+	if startDate != nil && endDate != nil && *startDate > *endDate {
+		return nil, ErrInvalid
+	}
+	return s.r.DailySummary(c, u, startDate, endDate)
+}
+func isValidDate(value string) bool {
+	d, e := time.Parse("2006-01-02", value)
+	return e == nil && d.Format("2006-01-02") == value
+}
 func (s *Service) Get(c context.Context, id, u int) (MealLog, error) {
 	if id <= 0 || u <= 0 {
 		return MealLog{}, ErrInvalid

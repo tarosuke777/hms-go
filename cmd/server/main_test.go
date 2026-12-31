@@ -154,6 +154,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/foods":                     {"get", "post"},
 		"/api/foods/{id}":                {"get", "put", "delete"},
 		"/api/meal-logs":                 {"get", "post"},
+		"/api/meal-logs/daily-summary":   {"get"},
 		"/api/meal-logs/{id}":            {"get", "put", "delete"},
 		"/api/training-menus":            {"get", "post"},
 		"/api/training-menus/{id}":       {"get", "put", "delete"},
