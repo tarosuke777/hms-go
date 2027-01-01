@@ -29,6 +29,8 @@ import (
 	"hms/internal/music"
 	"hms/internal/servicelinks"
 	"hms/internal/tasks"
+	"hms/internal/timecategories"
+	"hms/internal/timelogs"
 	"hms/internal/trainingmenus"
 	"hms/internal/trainings"
 	"hms/internal/users"
@@ -89,6 +91,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		diaries.NewHandler(nil),
 		foods.NewHandler(nil),
 		meallogs.NewHandler(nil),
+		timecategories.NewHandler(nil),
+		timelogs.NewHandler(nil),
 		activitylogs.NewHandler(nil),
 		businesses.NewHandler(nil),
 		servicelinks.NewHandler(nil),
@@ -156,6 +160,11 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/meal-logs":                 {"get", "post"},
 		"/api/meal-logs/daily-summary":   {"get"},
 		"/api/meal-logs/{id}":            {"get", "put", "delete"},
+		"/api/time-categories":           {"get", "post"},
+		"/api/time-categories/{id}":      {"get", "put", "delete"},
+		"/api/time-logs":                 {"get", "post"},
+		"/api/time-logs/daily-summary":   {"get"},
+		"/api/time-logs/{id}":            {"get", "put", "delete"},
 		"/api/training-menus":            {"get", "post"},
 		"/api/training-menus/{id}":       {"get", "put", "delete"},
 		"/api/trainings":                 {"get", "post"},
