@@ -12,6 +12,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/activitylogs"
 	"hms/internal/artists"
+	"hms/internal/assetitems"
 	"hms/internal/auth"
 	"hms/internal/authors"
 	"hms/internal/bookreadinglogs"
@@ -25,6 +26,7 @@ import (
 	"hms/internal/gamevideos"
 	"hms/internal/images"
 	"hms/internal/meallogs"
+	"hms/internal/monthlyassetlogs"
 	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/servicelinks"
@@ -93,6 +95,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		meallogs.NewHandler(nil),
 		timecategories.NewHandler(nil),
 		timelogs.NewHandler(nil),
+		assetitems.NewHandler(nil),
+		monthlyassetlogs.NewHandler(nil),
 		activitylogs.NewHandler(nil),
 		businesses.NewHandler(nil),
 		servicelinks.NewHandler(nil),
@@ -165,6 +169,10 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/time-logs":                 {"get", "post"},
 		"/api/time-logs/daily-summary":   {"get"},
 		"/api/time-logs/{id}":            {"get", "put", "delete"},
+		"/api/asset-items":               {"get", "post"},
+		"/api/asset-items/{id}":          {"get", "put", "delete"},
+		"/api/monthly-asset-logs":        {"get", "post"},
+		"/api/monthly-asset-logs/{id}":   {"get", "put", "delete"},
 		"/api/training-menus":            {"get", "post"},
 		"/api/training-menus/{id}":       {"get", "put", "delete"},
 		"/api/trainings":                 {"get", "post"},

@@ -17,6 +17,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"hms/internal/activitylogs"
 	"hms/internal/artists"
+	"hms/internal/assetitems"
 	"hms/internal/auth"
 	"hms/internal/authors"
 	"hms/internal/bookreadinglogs"
@@ -31,6 +32,7 @@ import (
 	"hms/internal/gamevideos"
 	"hms/internal/images"
 	"hms/internal/meallogs"
+	"hms/internal/monthlyassetlogs"
 	"hms/internal/movies"
 	"hms/internal/music"
 	"hms/internal/servicelinks"
@@ -139,6 +141,8 @@ func run() error {
 	mealLogHandler := meallogs.NewHandler(meallogs.NewService(meallogs.NewSQLRepository(db)))
 	timeCategoryHandler := timecategories.NewHandler(timecategories.NewService(timecategories.NewSQLRepository(db)))
 	timeLogHandler := timelogs.NewHandler(timelogs.NewService(timelogs.NewSQLRepository(db)))
+	assetItemHandler := assetitems.NewHandler(assetitems.NewService(assetitems.NewSQLRepository(db)))
+	monthlyAssetLogHandler := monthlyassetlogs.NewHandler(monthlyassetlogs.NewService(monthlyassetlogs.NewSQLRepository(db)))
 
 	server := &http.Server{
 		Addr: ":8080",
@@ -168,6 +172,8 @@ func run() error {
 			"/api/meal-logs",
 			"/api/time-categories",
 			"/api/time-logs",
+			"/api/asset-items",
+			"/api/monthly-asset-logs",
 			"/api/auth/passkeys/registration",
 			"/api/auth/passkeys/credentials",
 		)(issuer.RequireAdmin(authUsers)(newRouter(
@@ -193,6 +199,8 @@ func run() error {
 			mealLogHandler,
 			timeCategoryHandler,
 			timeLogHandler,
+			assetItemHandler,
+			monthlyAssetLogHandler,
 			activityLogHandler,
 			businessHandler,
 			serviceLinkHandler,
@@ -229,6 +237,8 @@ func newRouter(
 	mealLogHandler *meallogs.Handler,
 	timeCategoryHandler *timecategories.Handler,
 	timeLogHandler *timelogs.Handler,
+	assetItemHandler *assetitems.Handler,
+	monthlyAssetLogHandler *monthlyassetlogs.Handler,
 	activityLogHandler *activitylogs.Handler,
 	businessHandler *businesses.Handler,
 	serviceLinkHandler *servicelinks.Handler,
@@ -270,6 +280,8 @@ func newRouter(
 	meallogs.RegisterRoutes(api, mealLogHandler)
 	timecategories.RegisterRoutes(api, timeCategoryHandler)
 	timelogs.RegisterRoutes(api, timeLogHandler)
+	assetitems.RegisterRoutes(api, assetItemHandler)
+	monthlyassetlogs.RegisterRoutes(api, monthlyAssetLogHandler)
 	if activityLogHandler != nil {
 		activitylogs.RegisterRoutes(api, activityLogHandler)
 	}
