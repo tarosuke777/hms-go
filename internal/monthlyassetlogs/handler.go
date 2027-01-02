@@ -18,6 +18,10 @@ func NewHandler(s *Service) *Handler { return &Handler{s} }
 type listIn struct {
 	TargetMonth shared.OptionalParam[string] `query:"targetMonth"`
 }
+type monthlySummaryIn struct {
+	StartMonth shared.OptionalParam[string] `query:"startMonth" doc:"Inclusive start month (YYYY-MM)"`
+	EndMonth   shared.OptionalParam[string] `query:"endMonth" doc:"Inclusive end month (YYYY-MM)"`
+}
 type pathIn struct {
 	ID int `path:"id"`
 }
@@ -35,10 +39,12 @@ type updateIn struct {
 }
 type out struct{ Body MonthlyAssetLog }
 type listOut struct{ Body []MonthlyAssetLog }
+type monthlySummaryOut struct{ Body []MonthlyAssetSummary }
 
 func RegisterRoutes(api huma.API, h *Handler) {
 	sec := []map[string][]string{{"bearerAuth": {}}}
 	huma.Register(api, huma.Operation{OperationID: "listMonthlyAssetLogs", Method: http.MethodGet, Path: "/api/monthly-asset-logs", Tags: []string{"Monthly Asset Logs"}, Security: sec}, h.list)
+	huma.Register(api, huma.Operation{OperationID: "listMonthlyAssetLogSummary", Method: http.MethodGet, Path: "/api/monthly-asset-logs/monthly-summary", Summary: "Aggregate monthly asset totals from monthly asset logs", Tags: []string{"Monthly Asset Logs"}, Security: sec}, h.monthlySummary)
 	huma.Register(api, huma.Operation{OperationID: "getMonthlyAssetLog", Method: http.MethodGet, Path: "/api/monthly-asset-logs/{id}", Tags: []string{"Monthly Asset Logs"}, Security: sec}, h.get)
 	huma.Register(api, huma.Operation{OperationID: "createMonthlyAssetLog", Method: http.MethodPost, Path: "/api/monthly-asset-logs", Tags: []string{"Monthly Asset Logs"}, Security: sec, DefaultStatus: http.StatusCreated}, h.create)
 	huma.Register(api, huma.Operation{OperationID: "updateMonthlyAssetLog", Method: http.MethodPut, Path: "/api/monthly-asset-logs/{id}", Tags: []string{"Monthly Asset Logs"}, Security: sec}, h.update)
@@ -70,6 +76,25 @@ func (h *Handler) list(c context.Context, in *listIn) (*listOut, error) {
 		return nil, monthlyAssetLogError(e)
 	}
 	return &listOut{v}, nil
+}
+
+func (h *Handler) monthlySummary(c context.Context, in *monthlySummaryIn) (*monthlySummaryOut, error) {
+	u, e := h.user(c)
+	if e != nil {
+		return nil, e
+	}
+	var startMonth, endMonth *string
+	if in.StartMonth.IsSet {
+		startMonth = &in.StartMonth.Value
+	}
+	if in.EndMonth.IsSet {
+		endMonth = &in.EndMonth.Value
+	}
+	v, e := h.s.MonthlySummary(c, u, startMonth, endMonth)
+	if e != nil {
+		return nil, monthlyAssetLogError(e)
+	}
+	return &monthlySummaryOut{v}, nil
 }
 
 func (h *Handler) get(c context.Context, in *pathIn) (*out, error) {

@@ -21,8 +21,16 @@ type MonthlyAssetLog struct {
 	Version          int       `json:"version"`
 }
 
+type MonthlyAssetSummary struct {
+	TargetMonth      string `json:"targetMonth"`
+	TotalAmount      int64  `json:"totalAmount"`
+	SavingAmount     int64  `json:"savingAmount"`
+	InvestmentAmount int64  `json:"investmentAmount"`
+}
+
 type Repository interface {
 	List(context.Context, int, *string) ([]MonthlyAssetLog, error)
+	MonthlySummary(context.Context, int, *string, *string) ([]MonthlyAssetSummary, error)
 	Get(context.Context, int, int) (MonthlyAssetLog, error)
 	Save(context.Context, MonthlyAssetLog, int) (MonthlyAssetLog, error)
 	Delete(context.Context, int, int) error
@@ -66,6 +74,40 @@ func (r *SQLRepository) List(c context.Context, u int, targetMonth *string) ([]M
 			return nil, e
 		}
 		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+func (r *SQLRepository) MonthlySummary(c context.Context, u int, startMonth, endMonth *string) ([]MonthlyAssetSummary, error) {
+	q := `SELECT mal.target_month,
+		COALESCE(SUM(mal.evaluation_amount), 0),
+		COALESCE(SUM(CASE WHEN ai.category = 'SAVING' THEN mal.evaluation_amount ELSE 0 END), 0),
+		COALESCE(SUM(CASE WHEN ai.category = 'INVESTMENT' THEN mal.evaluation_amount ELSE 0 END), 0)
+		FROM monthly_asset_logs mal
+		INNER JOIN asset_items ai ON ai.id = mal.asset_item_id
+		WHERE mal.created_by=?`
+	a := []any{u}
+	if startMonth != nil {
+		q += " AND mal.target_month>=?"
+		a = append(a, *startMonth)
+	}
+	if endMonth != nil {
+		q += " AND mal.target_month<=?"
+		a = append(a, *endMonth)
+	}
+	q += " GROUP BY mal.target_month ORDER BY mal.target_month DESC"
+	rows, e := r.db.QueryContext(c, q, a...)
+	if e != nil {
+		return nil, e
+	}
+	defer rows.Close()
+	out := []MonthlyAssetSummary{}
+	for rows.Next() {
+		var item MonthlyAssetSummary
+		if e := rows.Scan(&item.TargetMonth, &item.TotalAmount, &item.SavingAmount, &item.InvestmentAmount); e != nil {
+			return nil, e
+		}
+		out = append(out, item)
 	}
 	return out, rows.Err()
 }
