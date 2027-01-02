@@ -27,6 +27,22 @@ func (s *Service) List(c context.Context, u int, targetMonth *string) ([]Monthly
 	return s.r.List(c, u, targetMonth)
 }
 
+func (s *Service) MonthlySummary(c context.Context, u int, startMonth, endMonth *string) ([]MonthlyAssetSummary, error) {
+	if u <= 0 {
+		return nil, ErrInvalid
+	}
+	if startMonth != nil && !isValidMonth(*startMonth) {
+		return nil, ErrInvalid
+	}
+	if endMonth != nil && !isValidMonth(*endMonth) {
+		return nil, ErrInvalid
+	}
+	if startMonth != nil && endMonth != nil && *startMonth > *endMonth {
+		return nil, ErrInvalid
+	}
+	return s.r.MonthlySummary(c, u, startMonth, endMonth)
+}
+
 func isValidMonth(value string) bool {
 	m, e := time.Parse("2006-01", value)
 	return e == nil && m.Format("2006-01") == value
