@@ -32,6 +32,7 @@ import (
 	"hms/internal/gamevideos"
 	"hms/internal/images"
 	"hms/internal/meallogs"
+	"hms/internal/memorynotes"
 	"hms/internal/monthlyassetlogs"
 	"hms/internal/movies"
 	"hms/internal/music"
@@ -142,6 +143,7 @@ func run() error {
 	timeCategoryHandler := timecategories.NewHandler(timecategories.NewService(timecategories.NewSQLRepository(db)))
 	timeLogHandler := timelogs.NewHandler(timelogs.NewService(timelogs.NewSQLRepository(db)))
 	assetItemHandler := assetitems.NewHandler(assetitems.NewService(assetitems.NewSQLRepository(db)))
+	memoryNoteHandler := memorynotes.NewHandler(memorynotes.NewService(memorynotes.NewSQLRepository(db)))
 	monthlyAssetLogHandler := monthlyassetlogs.NewHandler(monthlyassetlogs.NewService(monthlyassetlogs.NewSQLRepository(db)))
 
 	server := &http.Server{
@@ -173,6 +175,7 @@ func run() error {
 			"/api/time-categories",
 			"/api/time-logs",
 			"/api/asset-items",
+			"/api/memory-notes",
 			"/api/monthly-asset-logs",
 			"/api/auth/passkeys/registration",
 			"/api/auth/passkeys/credentials",
@@ -200,6 +203,7 @@ func run() error {
 			timeCategoryHandler,
 			timeLogHandler,
 			assetItemHandler,
+			memoryNoteHandler,
 			monthlyAssetLogHandler,
 			activityLogHandler,
 			businessHandler,
@@ -238,6 +242,7 @@ func newRouter(
 	timeCategoryHandler *timecategories.Handler,
 	timeLogHandler *timelogs.Handler,
 	assetItemHandler *assetitems.Handler,
+	memoryNoteHandler *memorynotes.Handler,
 	monthlyAssetLogHandler *monthlyassetlogs.Handler,
 	activityLogHandler *activitylogs.Handler,
 	businessHandler *businesses.Handler,
@@ -281,6 +286,7 @@ func newRouter(
 	timecategories.RegisterRoutes(api, timeCategoryHandler)
 	timelogs.RegisterRoutes(api, timeLogHandler)
 	assetitems.RegisterRoutes(api, assetItemHandler)
+	memorynotes.RegisterRoutes(api, memoryNoteHandler)
 	monthlyassetlogs.RegisterRoutes(api, monthlyAssetLogHandler)
 	if activityLogHandler != nil {
 		activitylogs.RegisterRoutes(api, activityLogHandler)

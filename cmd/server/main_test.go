@@ -26,6 +26,7 @@ import (
 	"hms/internal/gamevideos"
 	"hms/internal/images"
 	"hms/internal/meallogs"
+	"hms/internal/memorynotes"
 	"hms/internal/monthlyassetlogs"
 	"hms/internal/movies"
 	"hms/internal/music"
@@ -96,6 +97,7 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		timecategories.NewHandler(nil),
 		timelogs.NewHandler(nil),
 		assetitems.NewHandler(nil),
+		memorynotes.NewHandler(nil),
 		monthlyassetlogs.NewHandler(nil),
 		activitylogs.NewHandler(nil),
 		businesses.NewHandler(nil),
@@ -171,6 +173,8 @@ func TestRouterGeneratesOpenAPISpecFromRegisteredOperations(t *testing.T) {
 		"/api/time-logs/{id}":            {"get", "put", "delete"},
 		"/api/asset-items":               {"get", "post"},
 		"/api/asset-items/{id}":          {"get", "put", "delete"},
+		"/api/memory-notes":              {"get", "post"},
+		"/api/memory-notes/{id}":         {"get", "put", "delete"},
 		"/api/monthly-asset-logs":                 {"get", "post"},
 		"/api/monthly-asset-logs/monthly-summary": {"get"},
 		"/api/monthly-asset-logs/{id}":            {"get", "put", "delete"},
